@@ -28,6 +28,7 @@ from pydantic import BaseModel, ValidationError, validator
 from datetime import datetime
 
 from classquiz.socket_server.export_helpers import save_quiz_to_storage
+from classquiz.grading import grade_match_pairs, grade_anagram, grade_fill_blank, grade_wordsearch
 
 sio = socketio.AsyncServer(async_mode="asgi", cors_allowed_origins=[])
 settings = settings()
@@ -403,39 +404,28 @@ async def submit_answer(sid: str, data: dict):
             answer_right = False
         else:
             question = game_data.questions[int(float(data.question_index))]
-            correct_pairs = {pair.left: pair.right for pair in question.answers}
-            submitted_pairs = {pair["left"]: pair["answer"] for pair in data.dict()["complex_answer"]}
-            answer_right = correct_pairs == submitted_pairs
-            data.answer = json.dumps(submitted_pairs)
+            submitted_pairs = data.dict()["complex_answer"]
+            answer_right = grade_match_pairs(question.answers, submitted_pairs)
+            data.answer = json.dumps({pair["left"]: pair["answer"] for pair in submitted_pairs})
     elif game_data.questions[int(float(data.question_index))].type == QuizQuestionType.ANAGRAM:
         correct_word = game_data.questions[int(float(data.question_index))].answers[0]
-        if correct_word.case_sensitive:
-            answer_right = data.answer == correct_word.answer
-        else:
-            answer_right = data.answer.lower() == correct_word.answer.lower()
+        answer_right = grade_anagram(correct_word, data.answer)
     elif game_data.questions[int(float(data.question_index))].type == QuizQuestionType.FILL_BLANK:
         if data.complex_answer is None:
             answer_right = False
         else:
             blanks = game_data.questions[int(float(data.question_index))].answers
             submitted = data.dict()["complex_answer"]
-            answer_right = len(submitted) == len(blanks) and all(
-                (submitted[i]["answer"] == blanks[i].answer)
-                if blanks[i].case_sensitive
-                else (submitted[i]["answer"].lower() == blanks[i].answer.lower())
-                for i in range(len(blanks))
-            )
+            answer_right = grade_fill_blank(blanks, submitted)
             data.answer = ", ".join(s["answer"] for s in submitted)
     elif game_data.questions[int(float(data.question_index))].type == QuizQuestionType.WORDSEARCH:
         if data.complex_answer is None:
             answer_right = False
         else:
-            required_words = {
-                w.word.lower() for w in game_data.questions[int(float(data.question_index))].answers
-            }
-            found_words = {a["answer"].lower() for a in data.dict()["complex_answer"]}
-            answer_right = required_words.issubset(found_words)
-            data.answer = ", ".join(found_words)
+            required_words = game_data.questions[int(float(data.question_index))].answers
+            submitted_words = data.dict()["complex_answer"]
+            answer_right = grade_wordsearch(required_words, submitted_words)
+            data.answer = ", ".join(a["answer"].lower() for a in submitted_words)
     else:
         raise NotImplementedError
     latency = int(float((await sio.get_session(sid))["ping"]))

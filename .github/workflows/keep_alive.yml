@@ -1,0 +1,15 @@
+name: Keep Render services awake
+
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch: {}
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping frontend
+        run: curl -fsS -o /dev/null https://quizplay-frontend-ugj4.onrender.com/ || true
+      - name: Ping backend
+        run: curl -fsS -o /dev/null https://quizplay-backend-ugj4.onrender.com/ || true

@@ -49,6 +49,7 @@ class Settings(BaseSettings):
     custom_openid_provider: CustomOpenIDProvider | None = None
     telemetry_enabled: bool = True
     gemini_api_key: str | None = None
+    internal_proxy_secret: str | None = None
 
     # storage_backend
     storage_backend: str | None = "deta"

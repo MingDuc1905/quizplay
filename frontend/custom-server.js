@@ -13,16 +13,22 @@ import httpProxy from 'http-proxy';
 import { handler } from './handler.js';
 
 const BACKEND_URL = process.env.API_URL;
+const INTERNAL_SECRET = process.env.INTERNAL_SECRET;
 const PROXIED_PREFIXES = ['/api', '/socket.io', '/openapi.json'];
 
 // proxyTimeout bounds how long a backend connection attempt can hang (e.g.
 // an unresolvable host) before failing with a clean 502 instead of leaving
 // the browser's request pending forever.
+//
+// headers.x-internal-secret marks every forwarded request as coming from
+// this proxy, not a direct hit on the backend's own public URL - the
+// backend's InternalOnlyMiddleware checks for it.
 const proxy = httpProxy.createProxyServer({
 	target: BACKEND_URL,
 	changeOrigin: true,
 	ws: true,
-	proxyTimeout: 15000
+	proxyTimeout: 15000,
+	headers: INTERNAL_SECRET ? { 'x-internal-secret': INTERNAL_SECRET } : {}
 });
 proxy.on('error', (err, req, res) => {
 	console.error('Proxy error:', err.message);

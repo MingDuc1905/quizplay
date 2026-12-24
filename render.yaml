@@ -61,6 +61,12 @@ services:
         sync: false
       - key: GOOGLE_CLIENT_SECRET
         sync: false
+      # Shared with the frontend's INTERNAL_SECRET below (same value, set
+      # manually in each service's dashboard - sync:false keeps a blueprint
+      # resync from touching it). Rejects any request to this backend that
+      # didn't come through the frontend's reverse proxy.
+      - key: INTERNAL_PROXY_SECRET
+        sync: false
 
   - type: web
     # Renamed to quizplay-web in the dashboard; see the note on
@@ -76,3 +82,6 @@ services:
       # Meilisearch); the backend's own public HTTPS URL works instead.
       - key: API_URL
         value: https://quizplay-backend-ugj4.onrender.com
+      # Must equal the backend's INTERNAL_PROXY_SECRET above.
+      - key: INTERNAL_SECRET
+        sync: false

@@ -97,9 +97,46 @@ class SecurityHeadersMiddleware:
         await self.app(scope, receive, send_with_security_headers)
 
 
+class InternalOnlyMiddleware:
+    """Pure ASGI middleware rejecting any request that didn't come through the
+    frontend's reverse proxy, so the backend's own public URL can't be used
+    directly. The proxy (frontend/custom-server.js) attaches a shared secret
+    header on every request it forwards; anything else gets 403.
+
+    A few paths must stay reachable without that header: "/" (Render's own
+    health check hits the backend's URL directly) and the OAuth login/auth
+    routes (Google/GitHub/custom redirect the browser straight to the
+    backend's registered callback URL, bypassing the proxy entirely).
+
+    If INTERNAL_PROXY_SECRET isn't set (local dev, tests), this is a no-op.
+    """
+
+    EXEMPT_PREFIXES = ("/api/v1/users/oauth/",)
+
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http" or not settings.internal_proxy_secret:
+            await self.app(scope, receive, send)
+            return
+        path = scope.get("path", "")
+        if path == "/" or path.startswith(self.EXEMPT_PREFIXES):
+            await self.app(scope, receive, send)
+            return
+        headers = dict(scope.get("headers", []))
+        secret = headers.get(b"x-internal-secret", b"").decode()
+        if secret != settings.internal_proxy_secret:
+            await send({"type": "http.response.start", "status": 403, "headers": [(b"content-type", b"text/plain")]})
+            await send({"type": "http.response.body", "body": b"Forbidden"})
+            return
+        await self.app(scope, receive, send)
+
+
 app.add_middleware(RememberMeMiddleware)
 app.add_middleware(SentryExceptionMiddleware)
 app.add_middleware(SecurityHeadersMiddleware)
+app.add_middleware(InternalOnlyMiddleware)
 app.add_middleware(GZipMiddleware, minimum_size=1000)
 
 

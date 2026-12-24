@@ -20,8 +20,17 @@ init() {
   docker run -it --rm -d -p 7700:7700 --name test_meili getmeili/meilisearch:v0.28.0
   docker volume create classquiz_db_data
   docker run --name classquiz_db -p 5432:5432 --rm -d -e POSTGRES_PASSWORD=mysecretpassword -v classquiz_db_data:/var/lib/postgresql/data -e POSTGRES_DB=classquiz postgres
-  sleep 1
+  wait_for_postgres
   pipenv run alembic upgrade head
+}
+
+wait_for_postgres() {
+  for i in $(seq 1 30); do
+    docker exec classquiz_db pg_isready -U postgres >/dev/null 2>&1 && return 0
+    sleep 1
+  done
+  echo "Postgres did not become ready in time" >&2
+  exit 1
 }
 
 case $1 in

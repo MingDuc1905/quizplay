@@ -14,15 +14,19 @@ jobs:
     steps:
       - name: Check out repository code
         uses: actions/checkout@v3
-      - name: Install pipenv
-        run: pipx install pipenv==2023.11.15
 
-      # Setup Python (faster than using Python container)
+      # Setup Python first: pipx otherwise installs pipenv against the
+      # runner's system Python, which has moved past the version pipenv's
+      # own vendored pydantic v1 supports and crashes with
+      # "unable to infer type for attribute". Installing pipenv with this
+      # Python keeps it on an interpreter it actually works on.
       - name: Setup Python
         uses: actions/setup-python@v4
         with:
           python-version: "3.10"
           cache: 'pipenv'
+      - name: Install pipenv
+        run: pip install pipenv==2023.11.15
       - run: pipenv install --dev
       - name: Prepare tests
         run: |

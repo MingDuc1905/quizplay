@@ -67,8 +67,33 @@ class SentryExceptionMiddleware:
             raise e
 
 
+class SecurityHeadersMiddleware:
+    """Pure ASGI middleware adding response headers browsers otherwise have
+    no default for: clickjacking, MIME-sniffing and referrer leakage."""
+
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
+
+        async def send_with_security_headers(message):
+            if message["type"] == "http.response.start":
+                headers = list(message.get("headers", []))
+                headers.append((b"x-content-type-options", b"nosniff"))
+                headers.append((b"x-frame-options", b"DENY"))
+                headers.append((b"referrer-policy", b"strict-origin-when-cross-origin"))
+                message = {**message, "headers": headers}
+            await send(message)
+
+        await self.app(scope, receive, send_with_security_headers)
+
+
 app.add_middleware(RememberMeMiddleware)
 app.add_middleware(SentryExceptionMiddleware)
+app.add_middleware(SecurityHeadersMiddleware)
 
 
 async def background_tasks():

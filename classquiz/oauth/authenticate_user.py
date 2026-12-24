@@ -11,6 +11,9 @@ from datetime import timedelta, datetime
 from classquiz.auth import create_access_token
 
 settings = settings()
+# Cookies without Secure can be sent over a plain-HTTP connection, which the
+# deployed site never uses; kept off only for http://localhost dev.
+_cookies_secure = settings.root_address.startswith("https://")
 
 
 async def log_user_in(user: User, request: Request, response: Response):
@@ -43,10 +46,16 @@ async def log_user_in(user: User, request: Request, response: Response):
         value=f"Bearer {access_token}",
         httponly=True,
         samesite="lax",
+        secure=_cookies_secure,
         max_age=60 * 60 * 24 * 365,
     )
     response.set_cookie(
-        key="rememberme_token", value=session_key, httponly=True, samesite="lax", max_age=60 * 60 * 24 * 365
+        key="rememberme_token",
+        value=session_key,
+        httponly=True,
+        samesite="lax",
+        secure=_cookies_secure,
+        max_age=60 * 60 * 24 * 365,
     )
     return {"access_token": access_token, "token_type": "bearer"}
 
@@ -64,6 +73,7 @@ async def rememberme_check(rememberme_token: str, response: Response):
         value=f"Bearer {access_token}",
         httponly=True,
         samesite="lax",
+        secure=_cookies_secure,
         max_age=60 * 60 * 24 * 365,
     )
     response.set_cookie(key="expiry", value="", max_age=settings.access_token_expire_minutes * 60)

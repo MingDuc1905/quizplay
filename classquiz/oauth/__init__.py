@@ -13,6 +13,7 @@ from classquiz.oauth import google, github, custom
 from classquiz.config import settings
 
 settings = settings()
+_cookies_secure = settings.root_address.startswith("https://")
 
 router = APIRouter()
 router.include_router(google.router, prefix="/google")
@@ -95,6 +96,7 @@ class RememberMeMiddleware:
             value=f"Bearer {access_token}",
             httponly=True,
             samesite="lax",
+            secure=_cookies_secure,
             max_age=60 * 60 * 24 * 365,
         )
         set_cookie_header = next(v for k, v in new_cookie.raw_headers if k == b"set-cookie")

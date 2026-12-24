@@ -1,8 +1,10 @@
 #  This Source Code Form is subject to the terms of the Mozilla Public
 #  License, v. 2.0. If a copy of the MPL was not distributed with this
 #  file, You can obtain one at https://mozilla.org/MPL/2.0/.
+import html
 import uuid
 
+import bleach
 from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, Form
 
 from classquiz.ai_generate import (
@@ -13,8 +15,12 @@ from classquiz.ai_generate import (
     ALL_QUESTION_TYPES,
 )
 from classquiz.auth import get_current_user
-from classquiz.config import settings, storage
+from classquiz.config import settings, storage, ALLOWED_TAGS_FOR_QUIZ
 from classquiz.db.models import Quiz, QuizQuestion, User
+
+
+def _clean(text: str) -> str:
+    return html.unescape(bleach.clean(text, tags=ALLOWED_TAGS_FOR_QUIZ, strip=True))
 
 settings = settings()
 router = APIRouter()
@@ -64,11 +70,21 @@ async def generate_quiz_from_document(
     except Exception as e:
         raise HTTPException(status_code=502, detail=f"AI generation failed: {e}")
 
+    _TEXT_KEYS = ("question", "answer", "left", "right", "word")
+
     quiz_id = uuid.uuid4()
     doc_image_cursor = 0
     questions: list[QuizQuestion] = []
     for q in raw_questions:
         image_query = q.pop("image_query", None)
+        for key in _TEXT_KEYS:
+            if isinstance(q.get(key), str):
+                q[key] = _clean(q[key])
+        for answer in q.get("answers", []):
+            if isinstance(answer, dict):
+                for key in _TEXT_KEYS:
+                    if isinstance(answer.get(key), str):
+                        answer[key] = _clean(answer[key])
         image_bytes: bytes | None = None
         if doc_image_cursor < len(document_images):
             image_bytes = document_images[doc_image_cursor]
@@ -94,8 +110,8 @@ async def generate_quiz_from_document(
     quiz = Quiz(
         id=quiz_id,
         public=False,
-        title=title,
-        description=f"Auto-generated from {file.filename} ({difficulty} difficulty)",
+        title=_clean(title),
+        description=_clean(f"Auto-generated from {file.filename} ({difficulty} difficulty)"),
         questions=[q.dict() for q in questions],
         user_id=user.id,
     )

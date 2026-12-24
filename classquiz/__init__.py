@@ -8,6 +8,7 @@ import sentry_sdk
 from fastapi import FastAPI
 from sentry_sdk.integrations.redis import RedisIntegration
 from socketio import ASGIApp
+from starlette.middleware.gzip import GZipMiddleware
 from starlette.middleware.sessions import SessionMiddleware
 
 from classquiz.config import settings, redis
@@ -94,6 +95,7 @@ class SecurityHeadersMiddleware:
 app.add_middleware(RememberMeMiddleware)
 app.add_middleware(SentryExceptionMiddleware)
 app.add_middleware(SecurityHeadersMiddleware)
+app.add_middleware(GZipMiddleware, minimum_size=1000)
 
 
 async def background_tasks():

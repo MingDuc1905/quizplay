@@ -24,7 +24,10 @@ init() {
   docker run --rm -d -p 6379:6379 --name test_redis redis:alpine
   docker run -it --rm -d -p 7700:7700 --name test_meili getmeili/meilisearch:v0.28.0
   docker volume create classquiz_db_data
-  docker run --name classquiz_db -p 5432:5432 -d -e POSTGRES_PASSWORD=mysecretpassword -v classquiz_db_data:/var/lib/postgresql/data -e POSTGRES_DB=classquiz postgres
+  # Pinned: postgres:latest moved to a 18+ layout that rejects this old-style
+  # volume mount outright ("PostgreSQL data in: /var/lib/postgresql/data
+  # (unused mount/volume)"), crashing the container before it ever starts.
+  docker run --name classquiz_db -p 5432:5432 -d -e POSTGRES_PASSWORD=mysecretpassword -v classquiz_db_data:/var/lib/postgresql/data -e POSTGRES_DB=classquiz postgres:15
   wait_for_postgres
   pipenv run alembic upgrade head
 }

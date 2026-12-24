@@ -4,16 +4,16 @@ verify_ssl = true
 name = "pypi"
 
 [packages]
-fastapi = "*"
-uvicorn = { extras = ["standard"], version = "*" }
+fastapi = "==0.89.1"
+uvicorn = { extras = ["standard"], version = "==0.20.0" }
 python-socketio = "*"
-ormar = { version = "*", extras = ["postgresql"] }
+ormar = { version = "==0.12.0", extras = ["postgresql"] }
 passlib = "*"
-python-jose = "*"
-alembic = "*"
+python-jose = "==3.3.0"
+alembic = "==1.9.2"
 email-validator = "*"
 python-multipart = "*"
-pydantic = "*"
+pydantic = "==1.10.2"
 redis = "*"
 aiohttp = "*"
 gunicorn = { version = "*"}

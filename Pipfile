@@ -15,6 +15,7 @@ email-validator = "*"
 python-multipart = "*"
 pydantic = "==1.10.2"
 redis = "*"
+slowapi = "==0.1.9"
 aiohttp = "*"
 gunicorn = { version = "*"}
 qrcode = "*"

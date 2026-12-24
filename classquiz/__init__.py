@@ -7,12 +7,15 @@ import os
 import sentry_sdk
 from fastapi import FastAPI
 from sentry_sdk.integrations.redis import RedisIntegration
+from slowapi import _rate_limit_exceeded_handler
+from slowapi.errors import RateLimitExceeded
 from socketio import ASGIApp
 from starlette.middleware.gzip import GZipMiddleware
 from starlette.middleware.sessions import SessionMiddleware
 
 from classquiz.config import settings, redis
 from classquiz.db import database
+from classquiz.limiter import limiter
 from datetime import timedelta
 
 from classquiz.oauth import RememberMeMiddleware
@@ -46,6 +49,8 @@ if settings.sentry_dsn:
     sentry_sdk.init(dsn=settings.sentry_dsn, integrations=[RedisIntegration()])
 app = FastAPI(redoc_url="", docs_url="/api/docs")
 app.state.database = database
+app.state.limiter = limiter
+app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
 
 
 class SentryExceptionMiddleware:

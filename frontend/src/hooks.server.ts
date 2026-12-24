@@ -7,12 +7,37 @@
 import type { Handle } from '@sveltejs/kit';
 import jws from 'jws';
 
+// Quiz title/description/question text is rendered with {@html} (the
+// editor supports rich text), relying on the backend having sanitized it
+// with bleach rather than on the browser blocking anything unexpected.
+// This CSP is the second layer: it still allows 'unsafe-inline' for
+// script/style since SvelteKit's own hydration bootstrap and Tailwind's
+// scoped styles need it, but blocks everything else a successful
+// injection could otherwise use (loading a remote script, framing the
+// site, submitting a form to another origin).
+const CSP =
+	"default-src 'self'; " +
+	"script-src 'self' 'unsafe-inline'; " +
+	"style-src 'self' 'unsafe-inline'; " +
+	"img-src 'self' data: https:; " +
+	"font-src 'self' data:; " +
+	"connect-src 'self'; " +
+	"frame-ancestors 'none'; " +
+	"object-src 'none'; " +
+	"base-uri 'self'; " +
+	"form-action 'self'";
+
+function withSecurityHeaders(response: Response): Response {
+	response.headers.set('Content-Security-Policy', CSP);
+	return response;
+}
+
 /** @type {import('@sveltejs/kit').Handle} */
 export const handle: Handle = async ({ event, resolve }) => {
 	const access_token = event.cookies.get('access_token');
 	if (!access_token) {
 		event.locals.email = null;
-		return resolve(event);
+		return withSecurityHeaders(await resolve(event));
 	}
 	const jwt = jws.decode(access_token.replace('Bearer ', ''));
 	// if token expires, do a request to get a new one and set the response-cookies on the response
@@ -32,11 +57,11 @@ export const handle: Handle = async ({ event, resolve }) => {
 			} catch {
 				/* empty */
 			}
-			return resp;
+			return withSecurityHeaders(resp);
 		}
 	}
 	event.locals.email = jwt.payload.sub;
-	return resolve(event);
+	return withSecurityHeaders(await resolve(event));
 };
 
 /*export const getSession: GetSession = async (event) => {

@@ -19,6 +19,7 @@ from jose import jwt, JWTError
 
 from classquiz import oauth
 from classquiz.helpers.avatar import gzipped_user_avatar
+from classquiz.limiter import limiter
 import base64
 from classquiz.oauth.authenticate_user import rememberme_check, log_user_in
 
@@ -63,7 +64,10 @@ router.include_router(oauth.router, tags=["users", "oauth"], prefix="/oauth")
     response_model=User,
     response_model_include={"id": ..., "verified": ..., "email": ...},
 )
-async def create_user(user: RouteUser, background_task: BackgroundTasks) -> User | JSONResponse:
+@limiter.limit("5/minute")
+async def create_user(
+    request: Request, user: RouteUser, background_task: BackgroundTasks
+) -> User | JSONResponse:
     user = User(**user.dict(), id=uuid.uuid4(), avatar=gzipped_user_avatar(), created_at=datetime.now())
     try:
         validate_email(user.email)
@@ -91,6 +95,7 @@ async def create_user(user: RouteUser, background_task: BackgroundTasks) -> User
 
 
 @router.post("/token/cookie", response_model=Token, deprecated=True)
+@limiter.limit("10/minute")
 async def login_for_cookie_access_token(
     request: Request,
     response: Response,
@@ -203,7 +208,8 @@ class ForgotPassword(BaseModel):
 
 
 @router.post("/forgot-password")
-async def forgotten_password(forgot_password: ForgotPassword, background_task: BackgroundTasks):
+@limiter.limit("3/minute")
+async def forgotten_password(request: Request, forgot_password: ForgotPassword, background_task: BackgroundTasks):
     user = await User.objects.filter(email=forgot_password.email, verified=True).get_or_none()
     if user is not None:
         background_task.add_task(send_forgotten_password_email, email=user.email)
@@ -216,7 +222,8 @@ class ResetPassword(BaseModel):
 
 
 @router.post("/reset-password")
-async def reset_password_with_token(reset_password: ResetPassword, response: Response):
+@limiter.limit("5/minute")
+async def reset_password_with_token(request: Request, reset_password: ResetPassword, response: Response):
     redis_res = await redis.get(f"reset_passwd:{reset_password.token}")
     if redis_res is None:
         raise HTTPException(status_code=400, detail="Invalid token")

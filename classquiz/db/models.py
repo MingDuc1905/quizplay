@@ -207,7 +207,7 @@ class Quiz(ormar.Model):
     description: str = ormar.Text(nullable=True)
     created_at: datetime = ormar.DateTime(default=datetime.now())
     updated_at: datetime = ormar.DateTime(default=datetime.now())
-    user_id: uuid.UUID = ormar.ForeignKey(User)
+    user_id: uuid.UUID = ormar.ForeignKey(User, index=True)
     questions: Json[list[QuizQuestion]] = ormar.JSON(nullable=False)
     imported_from_kahoot: Optional[bool] = ormar.Boolean(default=False, nullable=True)
     cover_image: Optional[str] = ormar.Text(nullable=True, unique=False)

@@ -40,6 +40,10 @@ async def storage_tester(storage: Storage):
 
 
 @pytest.mark.asyncio
+@pytest.mark.skipif(
+    not settings.deta_project_key or not settings.deta_project_id,
+    reason="needs real Deta Space credentials (deta_project_key/deta_project_id), not configured in this environment",
+)
 async def test_deta():
     storage: Storage = Storage(
         backend="deta",

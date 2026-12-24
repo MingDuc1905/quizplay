@@ -33,9 +33,14 @@ settings = settings()
 router = APIRouter()
 
 ALLOWED_EXTENSIONS = (".pdf", ".docx", ".pptx")
-MAX_UPLOAD_BYTES = 15_000_000
+# Bounded by the backend's Render free-tier RAM (one worker, ~512MB) -
+# parsing a pdf/docx/pptx needs several times its own size in memory, so
+# this is close to the practical ceiling before a big upload risks crashing
+# the whole app (the same class of bug as the earlier MeiliSearch-hang
+# incident), not an arbitrary cap on document size itself.
+MAX_UPLOAD_BYTES = 50_000_000
 MAX_FILES = 5
-MAX_TOTAL_UPLOAD_BYTES = 40_000_000
+MAX_TOTAL_UPLOAD_BYTES = 150_000_000
 
 
 async def _save_image(quiz_id: uuid.UUID, data: bytes) -> str:
@@ -137,10 +142,13 @@ async def generate_quiz_from_document(
         raise HTTPException(status_code=400, detail="question_count must be between 1 and 30")
     if question_type != "MIX" and question_type not in ALL_QUESTION_TYPES:
         raise HTTPException(status_code=400, detail="Invalid question_type")
-    resolved_provider, api_key, resolved_model, is_shared_key = _resolve_ai_credentials(user, provider, model)
-
-    text_parts: list[str] = []
-    document_images: list[bytes] = []
+    # Cheap request-shape checks (file count/type/size, question params) are
+    # resolved first; credentials are only worth checking once we know the
+    # request itself is valid. Every file's size is checked (individual and
+    # running total) before any of them get parsed, so a request that's
+    # going to be rejected for being too large never pays for parsing any
+    # of it first.
+    contents: list[bytes] = []
     total_bytes = 0
     for f in files:
         content = await f.read(MAX_UPLOAD_BYTES + 1)
@@ -149,6 +157,11 @@ async def generate_quiz_from_document(
         total_bytes += len(content)
         if total_bytes > MAX_TOTAL_UPLOAD_BYTES:
             raise HTTPException(status_code=400, detail="Combined file size is too large")
+        contents.append(content)
+
+    text_parts: list[str] = []
+    document_images: list[bytes] = []
+    for f, content in zip(files, contents):
         try:
             # Parsing a large pdf/docx/pptx is CPU-bound and can take a
             # while; off the event loop so it doesn't stall every other
@@ -156,6 +169,11 @@ async def generate_quiz_from_document(
             file_text = await asyncio.to_thread(extract_text_from_file, f.filename, content)
         except ValueError as e:
             raise HTTPException(status_code=400, detail=f"{f.filename}: {e}")
+        except Exception:
+            # pypdf/python-docx/python-pptx can raise all sorts of library-
+            # specific errors on a corrupt or malformed file - all of that
+            # is just "bad input", not a server error.
+            raise HTTPException(status_code=400, detail=f"{f.filename}: could not be read, it may be corrupted")
         if file_text.strip():
             text_parts.append(f"--- {f.filename} ---\n{file_text}")
         document_images.extend(await asyncio.to_thread(extract_images_from_file, f.filename, content))
@@ -163,6 +181,8 @@ async def generate_quiz_from_document(
     text = "\n\n".join(text_parts)
     if len(text.strip()) < 50:
         raise HTTPException(status_code=400, detail="Could not extract enough text from the file(s)")
+
+    resolved_provider, api_key, resolved_model, is_shared_key = _resolve_ai_credentials(user, provider, model)
 
     try:
         raw_questions = await generate_questions(

@@ -1,0 +1,80 @@
+databases:
+  - name: quizplay-db
+    plan: free
+    databaseName: quizplay
+    user: quizplay
+
+services:
+  - type: pserv
+    name: quizplay-redis
+    runtime: image
+    image:
+      url: docker.io/library/redis:alpine
+    plan: free
+
+  - type: pserv
+    name: quizplay-meilisearch
+    runtime: image
+    image:
+      url: docker.io/getmeili/meilisearch:v1.6
+    plan: free
+    envVars:
+      - key: MEILI_NO_ANALYTICS
+        value: "true"
+
+  - type: web
+    name: quizplay-backend
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    plan: free
+    envVars:
+      - key: DB_URL
+        fromDatabase:
+          name: quizplay-db
+          property: connectionString
+      - key: REDIS
+        value: redis://quizplay-redis:6379/0?decode_responses=True
+      - key: MEILISEARCH_URL
+        value: http://quizplay-meilisearch:7700
+      - key: ROOT_ADDRESS
+        sync: false
+      - key: SECRET_KEY
+        generateValue: true
+      - key: SKIP_EMAIL_VERIFICATION
+        value: "true"
+      - key: MAIL_ADDRESS
+        value: noreply@example.com
+      - key: MAIL_USERNAME
+        value: noreply
+      - key: MAIL_PASSWORD
+        value: unused
+      - key: MAIL_SERVER
+        value: localhost
+      - key: MAIL_PORT
+        value: "25"
+      - key: STORAGE_BACKEND
+        value: local
+      - key: STORAGE_PATH
+        value: storage_data
+      - key: TELEMETRY_ENABLED
+        value: "false"
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: GOOGLE_CLIENT_SECRET
+        sync: false
+
+  - type: web
+    name: quizplay-frontend
+    runtime: docker
+    dockerfilePath: ./frontend/Dockerfile
+    dockerContext: ./frontend
+    plan: free
+    envVars:
+      - key: API_URL
+        fromService:
+          type: web
+          name: quizplay-backend
+          property: hostport

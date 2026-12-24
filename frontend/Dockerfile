@@ -1,8 +1,8 @@
 ### Build Step
 # pull the Node.js Docker image
 FROM node:19-bullseye as builder
-# ENV API_URL=http://api:80
-ENV API_URL=https://mawoka.eu
+ARG API_URL=http://127.0.0.1:8000
+ENV API_URL=${API_URL}
 #Ah, I've noticed that!!!
 ENV REDIS_URL=redis://localhost:6379
 ENV VITE_MAPBOX_ACCESS_TOKEN=

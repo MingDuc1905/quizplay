@@ -36,6 +36,10 @@ cryptography = "*"
 scheduler = "*"
 webauthn = "*"
 pyotp = "*"
+google-generativeai = "*"
+pypdf = "*"
+python-docx = "*"
+python-pptx = "*"
 
 [dev-packages]
 coverage = "*"

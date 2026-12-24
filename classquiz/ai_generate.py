@@ -7,10 +7,12 @@ import asyncio
 import io
 import json
 import re
+import zipfile
 
 import aiohttp
 import anthropic
 import google.generativeai as genai
+import openpyxl
 from docx import Document as DocxDocument
 from pptx import Presentation
 from pypdf import PdfReader
@@ -57,11 +59,19 @@ async def fetch_drive_file(url: str, max_bytes: int) -> tuple[bytes, str]:
     elif "docs.google.com/presentation" in url:
         fetch_url = f"https://docs.google.com/presentation/d/{file_id}/export/pptx"
         extension = ".pptx"
+    elif "docs.google.com/spreadsheets" in url:
+        fetch_url = f"https://docs.google.com/spreadsheets/d/{file_id}/export?format=xlsx"
+        extension = ".xlsx"
     else:
-        # A regular file (pdf/docx/pptx) uploaded to Drive and shared, as
-        # opposed to a native Google Doc/Slides file.
+        # A regular file (pdf/docx/pptx/xlsx) uploaded to Drive and shared,
+        # as opposed to a native Google Doc/Slides/Sheets file.
         fetch_url = f"https://drive.google.com/uc?export=download&id={file_id}"
         extension = None
+
+    sharing_error = DriveLinkError(
+        "Couldn't read that link - make sure it's shared as 'Anyone with the link', "
+        "not just specific people"
+    )
 
     async with aiohttp.ClientSession(timeout=DRIVE_FETCH_TIMEOUT) as session:
         async with session.get(fetch_url) as resp:
@@ -69,17 +79,19 @@ async def fetch_drive_file(url: str, max_bytes: int) -> tuple[bytes, str]:
                 raise DriveLinkError(f"Google Drive returned {resp.status} for that link")
             content_type = resp.headers.get("content-type", "")
             data = await resp.content.read(max_bytes + 1)
-            # Files Drive can't virus-scan (mainly larger ones) serve an
-            # HTML confirmation page instead of the file on the first
-            # request; it embeds a token the real download needs.
-            if "text/html" in content_type and extension is None:
+            if "text/html" in content_type:
+                if extension is not None:
+                    # A Docs/Slides export that isn't actually link-shared
+                    # gets Google's own sign-in/request-access page here
+                    # (still HTTP 200) instead of the exported file.
+                    raise sharing_error
+                # Files Drive can't virus-scan (mainly larger ones) serve
+                # an HTML confirmation page instead of the file on the
+                # first request; it embeds a token the real download needs.
                 html = data.decode("utf-8", errors="ignore")
                 confirm_match = re.search(r'confirm=([0-9A-Za-z_-]+)', html)
                 if not confirm_match:
-                    raise DriveLinkError(
-                        "That Drive link isn't a direct file (make sure 'Anyone with the "
-                        "link' can view it, not just specific people)"
-                    )
+                    raise sharing_error
                 confirm_url = (
                     f"https://drive.google.com/uc?export=download&confirm="
                     f"{confirm_match.group(1)}&id={file_id}"
@@ -93,16 +105,37 @@ async def fetch_drive_file(url: str, max_bytes: int) -> tuple[bytes, str]:
     if extension is None:
         # A plain uploaded file - infer its type from the actual bytes,
         # since Drive's download URL doesn't carry the original filename.
-        import puremagic
-
-        try:
-            ext_guess = puremagic.magic_string(data)[0].extension
-        except Exception:
-            ext_guess = None
-        extension = {".pdf": ".pdf", ".docx": ".docx", ".pptx": ".pptx", ".zip": ".docx"}.get(ext_guess, ext_guess)
-        if extension not in (".pdf", ".docx", ".pptx"):
-            raise DriveLinkError("That Drive file isn't a PDF, Word or PowerPoint document")
+        extension = _guess_office_extension(data)
+        if extension not in (".pdf", ".docx", ".pptx", ".xlsx"):
+            raise DriveLinkError("That Drive file isn't a PDF, Word, PowerPoint or Excel document")
     return data, f"drive-{file_id}{extension}"
+
+
+def _guess_office_extension(data: bytes) -> str | None:
+    """puremagic's signature for .docx/.pptx/.xlsx (and plain .zip) is the
+    exact same 4 zip-container bytes - its "first match" among those is
+    just whichever one it happens to list first internally, not a real
+    distinction, so every one of them needs a peek at which office app's
+    own folder is actually inside to tell them apart."""
+    import puremagic
+
+    try:
+        ext_guess = puremagic.magic_string(data)[0].extension
+    except Exception:
+        return None
+    if ext_guess in (".docx", ".pptx", ".xlsx", ".zip"):
+        try:
+            with zipfile.ZipFile(io.BytesIO(data)) as zf:
+                names = zf.namelist()
+        except zipfile.BadZipFile:
+            return ext_guess
+        if any(n.startswith("word/") for n in names):
+            return ".docx"
+        if any(n.startswith("ppt/") for n in names):
+            return ".pptx"
+        if any(n.startswith("xl/") for n in names):
+            return ".xlsx"
+    return ext_guess
 
 DEFAULT_GEMINI_MODEL = "gemini-3.5-flash"
 # Claude is only ever offered through the server's own shared key (see
@@ -130,8 +163,20 @@ def extract_text_from_file(filename: str, content: bytes) -> str:
                 if shape.has_text_frame:
                     texts.append(shape.text_frame.text)
         return "\n".join(texts)
+    elif lower.endswith(".xlsx"):
+        wb = openpyxl.load_workbook(io.BytesIO(content), data_only=True, read_only=True)
+        sheets = []
+        for ws in wb.worksheets:
+            rows = []
+            for row in ws.iter_rows(values_only=True):
+                cells = [str(c) for c in row if c is not None]
+                if cells:
+                    rows.append(" | ".join(cells))
+            if rows:
+                sheets.append(f"Sheet: {ws.title}\n" + "\n".join(rows))
+        return "\n\n".join(sheets)
     else:
-        raise ValueError("Unsupported file type. Use .pdf, .docx or .pptx")
+        raise ValueError("Unsupported file type. Use .pdf, .docx, .pptx or .xlsx")
 
 
 MIN_IMAGE_BYTES = 4000  # skip tiny icons/bullets, keep actual figures/photos

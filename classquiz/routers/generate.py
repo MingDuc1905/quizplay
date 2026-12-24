@@ -34,7 +34,7 @@ def _clean(text: str) -> str:
 settings = settings()
 router = APIRouter()
 
-ALLOWED_EXTENSIONS = (".pdf", ".docx", ".pptx")
+ALLOWED_EXTENSIONS = (".pdf", ".docx", ".pptx", ".xlsx")
 # Bounded by the backend's Render free-tier RAM (one worker, ~512MB, shared
 # with everything else the process is doing). parsing a pdf/docx/pptx needs
 # several times its own size in memory, and this endpoint holds every
@@ -144,17 +144,18 @@ async def generate_quiz_from_document(
         raise HTTPException(status_code=400, detail=f"At most {MAX_FILES} files/links at once")
     for f in files:
         if not f.filename.lower().endswith(ALLOWED_EXTENSIONS):
-            raise HTTPException(status_code=400, detail="Only .pdf, .docx and .pptx files are supported")
+            raise HTTPException(status_code=400, detail="Only .pdf, .docx, .pptx and .xlsx files are supported")
     if question_count < 1 or question_count > 30:
         raise HTTPException(status_code=400, detail="question_count must be between 1 and 30")
     if question_type != "MIX" and question_type not in ALL_QUESTION_TYPES:
         raise HTTPException(status_code=400, detail="Invalid question_type")
-    # Cheap request-shape checks (file count/type/size, question params) are
-    # resolved first; credentials are only worth checking once we know the
-    # request itself is valid. Every file's size is checked (individual and
-    # running total) before any of them get parsed, so a request that's
-    # going to be rejected for being too large never pays for parsing any
-    # of it first.
+    # Credentials are checked here - after the cheap request-shape checks
+    # above, but before reading any uploaded file or (especially) fetching
+    # any Google Drive link, which is a real network call the server would
+    # otherwise make - for up to 60MB - on behalf of a request with no
+    # usable key, before ever getting to turn it away.
+    resolved_provider, api_key, resolved_model, is_shared_key = _resolve_ai_credentials(user, provider, model)
+
     filenames: list[str] = []
     contents: list[bytes] = []
     total_bytes = 0
@@ -181,12 +182,6 @@ async def generate_quiz_from_document(
         except DriveLinkError as e:
             raise HTTPException(status_code=400, detail=str(e))
         _add_content(filename, content)
-
-    # Credentials are checked here - after the cheap I/O-only size checks,
-    # but before the CPU-expensive parsing below - so a request with no
-    # usable key can't make the server spend CPU parsing large files for
-    # free before being turned away.
-    resolved_provider, api_key, resolved_model, is_shared_key = _resolve_ai_credentials(user, provider, model)
 
     text_parts: list[str] = []
     document_images: list[bytes] = []

@@ -15,7 +15,15 @@ import { handler } from './handler.js';
 const BACKEND_URL = process.env.API_URL;
 const PROXIED_PREFIXES = ['/api', '/socket.io', '/openapi.json'];
 
-const proxy = httpProxy.createProxyServer({ target: BACKEND_URL, changeOrigin: true, ws: true });
+// proxyTimeout bounds how long a backend connection attempt can hang (e.g.
+// an unresolvable host) before failing with a clean 502 instead of leaving
+// the browser's request pending forever.
+const proxy = httpProxy.createProxyServer({
+	target: BACKEND_URL,
+	changeOrigin: true,
+	ws: true,
+	proxyTimeout: 15000
+});
 proxy.on('error', (err, req, res) => {
 	console.error('Proxy error:', err.message);
 	if (res && !res.headersSent) {

@@ -73,8 +73,8 @@ services:
     dockerContext: ./frontend
     plan: free
     envVars:
+      # Render's internal service-to-service hostname (hostport) has not
+      # reliably resolved in this project (same issue hit with
+      # Meilisearch); the backend's own public HTTPS URL works instead.
       - key: API_URL
-        fromService:
-          type: web
-          name: quizplay-backend
-          property: hostport
+        value: https://quizplay-backend-ugj4.onrender.com

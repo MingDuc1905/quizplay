@@ -132,7 +132,8 @@ async def meilisearch_init():
         meili_data = []
         for quiz in quizzes:
             meili_data.append(await get_meili_data(quiz))
-        meilisearch.index(settings.meilisearch_index).add_documents(meili_data)
+        if meili_data:
+            meilisearch.index(settings.meilisearch_index).add_documents(meili_data)
     # --- END ---
     meilisearch.index(settings.meilisearch_index).update_settings({"sortableAttributes": ["created_at"]})
     print("Finished MeiliSearch synchronisation")

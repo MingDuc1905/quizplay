@@ -49,7 +49,7 @@ app.state.database = database
 @app.middleware("http")
 async def sentry_exception(request: Request, call_next):
     try:
-        response = await call_next(request)
+        response = await rememberme_middleware(request, call_next)
         return response
     except Exception as e:
         with sentry_sdk.push_scope() as scope:
@@ -84,11 +84,6 @@ async def shutdown() -> None:
     database_ = app.state.database
     if database_.is_connected:
         await database_.disconnect()
-
-
-@app.middleware("http")
-async def auth_middleware_wrapper(request: Request, call_next):
-    return await rememberme_middleware(request, call_next)
 
 
 app.include_router(

@@ -97,7 +97,12 @@ async def login_for_cookie_access_token(
     form_data: OAuth2PasswordRequestForm = Depends(),
 ):
     user = await authenticate_user(form_data.username, form_data.password)
-    user = await User.objects.select_related("fidocredentialss").get(id=user.id)
+    if not user:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Incorrect username or password",
+        )
+    user = await User.objects.prefetch_related("fidocredentialss").get(id=user.id)
     if not user or user.totp_secret is not None or len(user.fidocredentialss) != 0:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,

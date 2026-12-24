@@ -100,7 +100,7 @@ def verify_webauthn(data, fidocredentialss: list[FidoCredentials], login_session
 @router.post("/start")
 async def start_login(data: StartLoginInput):
     user = (
-        await User.objects.select_related("fidocredentialss")
+        await User.objects.prefetch_related("fidocredentialss")
         .filter((User.email == data.email) | (User.username == data.email))
         .get_or_none()
     )
@@ -168,7 +168,7 @@ async def step_1(session_id: str, data: StepInput, request: Request, response: R
     else:
         print("unknown step")
         raise HTTPException(401)
-    user = await User.objects.select_related("fidocredentialss").get_or_none(id=uuid.UUID(login_session.user_id))
+    user = await User.objects.prefetch_related("fidocredentialss").get_or_none(id=uuid.UUID(login_session.user_id))
     if data.auth_type == StartLoginResponseTypes.PASSWORD:
         if verify_password(data.data, user.password):
             if len(login_session.step_2) == 0 or (step_id == 2 and login_session.step1_success is True):

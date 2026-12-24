@@ -77,6 +77,7 @@ class TestUsers:
         token = resp.json()["access_token"]
         resp = test_client.get("/api/v1/users/check", cookies={"access_token": f"Bearer {token}"})
         assert resp.status_code == 200
+        test_client.cookies.clear()
         resp = test_client.get("/api/v1/users/check", cookies={"access_token": "Bearer dasasdasddasadsasdadssadsd"})
         assert resp.status_code == 401
 
@@ -102,6 +103,7 @@ class TestUsers:
         resp = test_client.get("/api/v1/users/token/rememberme", cookies={"rememberme_token": rememberme_token})
         assert resp.cookies["access_token"] is not None
         assert resp.status_code == 200
+        test_client.cookies.clear()
         resp = test_client.get(
             "/api/v1/users/token/rememberme", cookies={"rememberme_token": "dsahgvjadsvsahgxddsvhgdsvhg"}
         )

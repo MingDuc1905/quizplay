@@ -26,7 +26,7 @@ router = APIRouter()
 
 @router.get("/add_key", response_model=PublicKeyCredentialCreationOptions)
 async def request_add_key_data(user: User = Depends(get_current_user)):
-    user = await User.objects.select_related("fidocredentialss").get(id=user.id)
+    user = await User.objects.prefetch_related("fidocredentialss").get(id=user.id)
     options = generate_registration_options(
         rp_id=urllib.parse.urlparse(settings.root_address).hostname,
         rp_name="ClassQuiz",
@@ -67,7 +67,7 @@ async def confirm_add_key_data(credential: RegistrationCredential, user: User = 
         public_key=verification.credential_public_key,
         sign_count=verification.sign_count,
     )
-    user = await User.objects.select_related("fidocredentialss").get(id=user.id)
+    user = await User.objects.prefetch_related("fidocredentialss").get(id=user.id)
     await user.fidocredentialss.add(new_credential)
 
 
@@ -77,7 +77,7 @@ class SecurityKey(BaseModel):
 
 @router.get("/list", response_model=list[SecurityKey])
 async def list_security_keys(user: User = Depends(get_current_user)):
-    user = await User.objects.select_related("fidocredentialss").get(id=user.id)
+    user = await User.objects.prefetch_related("fidocredentialss").get(id=user.id)
     return [SecurityKey(id=sec.pk) for sec in user.fidocredentialss]
 
 

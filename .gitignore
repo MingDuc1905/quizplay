@@ -3,6 +3,7 @@ __pycache__/
 node_modules/
 .svelte-kit/
 .env*
+client_secret_*.json
 *.db
 *.rdb
 survey.json

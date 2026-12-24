@@ -228,10 +228,14 @@ async def generate_questions(
 WIKIMEDIA_API = "https://commons.wikimedia.org/w/api.php"
 
 
+WIKIMEDIA_TIMEOUT = aiohttp.ClientTimeout(total=10)
+WIKIMEDIA_MAX_IMAGE_BYTES = 10_000_000
+
+
 async def find_wikimedia_image(query: str) -> bytes | None:
     """Look up a public-domain / CC-licensed image on Wikimedia Commons for the given
     search phrase, and return its raw bytes, or None if nothing suitable was found."""
-    async with aiohttp.ClientSession() as session:
+    async with aiohttp.ClientSession(timeout=WIKIMEDIA_TIMEOUT) as session:
         search_params = {
             "action": "query",
             "format": "json",
@@ -258,4 +262,7 @@ async def find_wikimedia_image(query: str) -> bytes | None:
         async with session.get(image_url) as img_resp:
             if img_resp.status != 200:
                 return None
-            return await img_resp.read()
+            data = await img_resp.content.read(WIKIMEDIA_MAX_IMAGE_BYTES + 1)
+            if len(data) > WIKIMEDIA_MAX_IMAGE_BYTES:
+                return None
+            return data

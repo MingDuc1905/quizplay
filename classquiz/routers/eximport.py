@@ -6,13 +6,14 @@ import re
 import uuid
 from datetime import datetime
 
+import bleach
 import ormar.exceptions
 import puremagic
 from aiohttp import ClientSession, ClientTimeout
 from fastapi import APIRouter, Depends, File, UploadFile, HTTPException
 from fastapi.responses import StreamingResponse
 from classquiz.auth import get_current_user
-from classquiz.config import storage, settings, server_regex
+from classquiz.config import storage, settings, server_regex, ALLOWED_TAGS_FOR_QUIZ
 from classquiz.db.models import Quiz, User
 import gzip
 import urllib.parse
@@ -137,7 +138,26 @@ async def import_quiz(file: UploadFile = File(), user: User = Depends(get_curren
     quiz_dict["created_at"] = datetime.fromisoformat(quiz_dict["created_at"])
     quiz_dict["updated_at"] = datetime.fromisoformat(quiz_dict["updated_at"])
     quiz_dict["id"] = quiz_id
+    # A .cqa file is just gzipped JSON a user can hand-craft - every text
+    # field it supplies needs the same sanitizing every other quiz-creation
+    # path already applies, or a crafted import file is a stored-XSS vector
+    # (this content is rendered with {@html} on the frontend).
+    quiz_dict["title"] = bleach.clean(quiz_dict.get("title") or "", tags=ALLOWED_TAGS_FOR_QUIZ, strip=True)
+    quiz_dict["description"] = bleach.clean(
+        quiz_dict.get("description") or "", tags=ALLOWED_TAGS_FOR_QUIZ, strip=True
+    )
+    _TEXT_KEYS = ("question", "answer", "left", "right", "word")
     for question in quiz_dict["questions"]:
+        for key in _TEXT_KEYS:
+            if isinstance(question.get(key), str):
+                question[key] = bleach.clean(question[key], tags=ALLOWED_TAGS_FOR_QUIZ, strip=True)
+        answers = question.get("answers")
+        if isinstance(answers, list):
+            for answer in answers:
+                if isinstance(answer, dict):
+                    for key in _TEXT_KEYS:
+                        if isinstance(answer.get(key), str):
+                            answer[key] = bleach.clean(answer[key], tags=ALLOWED_TAGS_FOR_QUIZ, strip=True)
         if question["image"] is not None:
             question["image"] = image_urls.get(question["image"])
     if quiz_dict["cover_image"] is not None:

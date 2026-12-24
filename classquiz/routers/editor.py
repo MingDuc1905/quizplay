@@ -117,8 +117,8 @@ async def upload_image(edit_id: str, pow_data: str, file: UploadFile = File(), u
         raise HTTPException(status_code=401, detail="Edit ID not found!")
     if uploaded_images != 0 and not check_hashcash(pow_data, pow_data_server, "8"):
         raise HTTPException(status_code=401, detail="Edit ID not found!")
-    file_bytes = await file.read()
-    if len(file_bytes) > 2000000:
+    file_bytes = await file.read(2_000_001)
+    if len(file_bytes) > 2_000_000:
         raise HTTPException(status_code=400, detail="File too large")
     try:
         pm_data = puremagic.magic_string(file_bytes)[0]

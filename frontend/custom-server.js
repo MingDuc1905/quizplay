@@ -15,6 +15,13 @@ import { handler } from './handler.js';
 const BACKEND_URL = process.env.API_URL;
 const INTERNAL_SECRET = process.env.INTERNAL_SECRET;
 const PROXIED_PREFIXES = ['/api', '/socket.io', '/openapi.json'];
+// AI generation (parsing multiple documents, then a real model call) can
+// legitimately take much longer than any other API route - everything
+// else keeps the shorter default so a genuinely stuck backend is still
+// reported quickly.
+const SLOW_ROUTE_PREFIXES = ['/api/v1/generate'];
+const DEFAULT_PROXY_TIMEOUT = 30000;
+const SLOW_ROUTE_PROXY_TIMEOUT = 180000;
 
 // proxyTimeout bounds how long a backend connection attempt can hang (e.g.
 // an unresolvable host) before failing with a clean 502 instead of leaving
@@ -27,7 +34,7 @@ const proxy = httpProxy.createProxyServer({
 	target: BACKEND_URL,
 	changeOrigin: true,
 	ws: true,
-	proxyTimeout: 15000,
+	proxyTimeout: DEFAULT_PROXY_TIMEOUT,
 	// xfwd adds/extends X-Forwarded-For with this hop's address, so the
 	// backend's rate limiter (classquiz/limiter.py) can key on the real
 	// visitor IP instead of this proxy's own.
@@ -36,9 +43,17 @@ const proxy = httpProxy.createProxyServer({
 });
 proxy.on('error', (err, req, res) => {
 	console.error('Proxy error:', err.message);
-	if (res && !res.headersSent) {
-		res.writeHead(502);
-		res.end('Bad gateway');
+	// For a WebSocket upgrade failure, res is the raw net.Socket passed to
+	// proxy.ws(), not an HTTP response - it has no writeHead, so calling it
+	// unconditionally throws inside this handler (an exception here can
+	// crash the whole process, not just fail the one request).
+	if (res && typeof res.writeHead === 'function') {
+		if (!res.headersSent) {
+			res.writeHead(502);
+			res.end('Bad gateway');
+		}
+	} else if (res && typeof res.destroy === 'function') {
+		res.destroy();
 	}
 });
 
@@ -46,9 +61,13 @@ function shouldProxy(url) {
 	return PROXIED_PREFIXES.some((prefix) => url === prefix || url.startsWith(prefix + '/') || url.startsWith(prefix + '?'));
 }
 
+function isSlowRoute(url) {
+	return SLOW_ROUTE_PREFIXES.some((prefix) => url === prefix || url.startsWith(prefix + '/') || url.startsWith(prefix + '?'));
+}
+
 const server = createServer((req, res) => {
 	if (shouldProxy(req.url)) {
-		proxy.web(req, res);
+		proxy.web(req, res, isSlowRoute(req.url) ? { proxyTimeout: SLOW_ROUTE_PROXY_TIMEOUT } : undefined);
 		return;
 	}
 	handler(req, res);

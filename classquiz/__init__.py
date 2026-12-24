@@ -4,6 +4,7 @@
 import asyncio
 import hmac
 import os
+import sys
 
 import sentry_sdk
 from fastapi import FastAPI
@@ -212,9 +213,18 @@ app.include_router(stats.router, tags=["stats"], prefix="/api/v1/stats", include
 app.include_router(storage.router, tags=["storage"], prefix="/api/v1/storage", include_in_schema=True)
 app.include_router(search.router, tags=["search"], prefix="/api/v1/search", include_in_schema=True),
 app.include_router(live.router, tags=["live"], prefix="/api/v1/live", include_in_schema=True)
-app.include_router(
-    testing_routes.router, tags=["internal", "testing"], prefix="/api/v1/internal/testing", include_in_schema=False
-)
+if "pytest" in sys.modules:
+    # These endpoints can set any user's TOTP secret or grant the shared AI
+    # key, gated only by settings.secret_key - fine for the test suite to
+    # reach for its own fixtures, but not something to leave reachable on
+    # the live site at all. Mounted only under pytest, same check
+    # classquiz/limiter.py already uses to detect a test run.
+    app.include_router(
+        testing_routes.router,
+        tags=["internal", "testing"],
+        prefix="/api/v1/internal/testing",
+        include_in_schema=False,
+    )
 app.include_router(editor.router, tags=["editor"], prefix="/api/v1/editor", include_in_schema=True)
 app.include_router(eximport.router, tags=["export", "import"], prefix="/api/v1/eximport", include_in_schema=True)
 app.include_router(sitemap.router, tags=["sitemap"], prefix="/api/v1/sitemap", include_in_schema=True)

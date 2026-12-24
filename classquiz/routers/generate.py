@@ -33,14 +33,15 @@ settings = settings()
 router = APIRouter()
 
 ALLOWED_EXTENSIONS = (".pdf", ".docx", ".pptx")
-# Bounded by the backend's Render free-tier RAM (one worker, ~512MB) -
-# parsing a pdf/docx/pptx needs several times its own size in memory, so
-# this is close to the practical ceiling before a big upload risks crashing
-# the whole app (the same class of bug as the earlier MeiliSearch-hang
-# incident), not an arbitrary cap on document size itself.
-MAX_UPLOAD_BYTES = 50_000_000
+# Bounded by the backend's Render free-tier RAM (one worker, ~512MB, shared
+# with everything else the process is doing). parsing a pdf/docx/pptx needs
+# several times its own size in memory, and this endpoint holds every
+# uploaded file's raw bytes at once before parsing any of them - 150MB here
+# turned out to be a real OOM risk (could crash the whole app, not just
+# this request), so this is dialed back from that.
+MAX_UPLOAD_BYTES = 20_000_000
 MAX_FILES = 5
-MAX_TOTAL_UPLOAD_BYTES = 150_000_000
+MAX_TOTAL_UPLOAD_BYTES = 60_000_000
 
 
 async def _save_image(quiz_id: uuid.UUID, data: bytes) -> str:
@@ -159,6 +160,12 @@ async def generate_quiz_from_document(
             raise HTTPException(status_code=400, detail="Combined file size is too large")
         contents.append(content)
 
+    # Credentials are checked here - after the cheap I/O-only size checks,
+    # but before the CPU-expensive parsing below - so a request with no
+    # usable key can't make the server spend CPU parsing large files for
+    # free before being turned away.
+    resolved_provider, api_key, resolved_model, is_shared_key = _resolve_ai_credentials(user, provider, model)
+
     text_parts: list[str] = []
     document_images: list[bytes] = []
     for f, content in zip(files, contents):
@@ -181,8 +188,6 @@ async def generate_quiz_from_document(
     text = "\n\n".join(text_parts)
     if len(text.strip()) < 50:
         raise HTTPException(status_code=400, detail="Could not extract enough text from the file(s)")
-
-    resolved_provider, api_key, resolved_model, is_shared_key = _resolve_ai_credentials(user, provider, model)
 
     try:
         raw_questions = await generate_questions(

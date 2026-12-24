@@ -195,6 +195,7 @@ async def signout_everywhere(response: Response, user: User = Depends(get_curren
         "backup_code",
         "apikeys",
         "totp_secret",
+        "ai_api_key",
     },
     response_model=User,
 )

@@ -40,13 +40,26 @@ export const handle: Handle = async ({ event, resolve }) => {
 		return withSecurityHeaders(await resolve(event));
 	}
 	const jwt = jws.decode(access_token.replace('Bearer ', ''));
+	if (!jwt) {
+		// Malformed cookie value, not a real JWS - treat as logged out
+		// rather than throwing on jwt.payload below.
+		event.locals.email = null;
+		return withSecurityHeaders(await resolve(event));
+	}
 	// if token expires, do a request to get a new one and set the response-cookies on the response
 	if (Date.now() >= jwt.payload.exp * 1000) {
 		const res = await fetch(`${process.env.API_URL}/api/v1/users/check`, {
 			method: 'GET',
 			headers: {
 				'Content-Type': 'application/json',
-				Cookie: event.request.headers.get('cookie') || ''
+				Cookie: event.request.headers.get('cookie') || '',
+				// This call goes straight from this Node process to the
+				// backend, bypassing custom-server.js's proxy (and its
+				// header injection) entirely - without this, the
+				// backend's InternalOnlyMiddleware 403s it once
+				// INTERNAL_PROXY_SECRET is set, silently breaking token
+				// refresh for anyone whose access token has expired.
+				...(process.env.INTERNAL_SECRET ? { 'x-internal-secret': process.env.INTERNAL_SECRET } : {})
 			}
 		});
 		if (res.ok) {

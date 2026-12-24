@@ -70,7 +70,10 @@ async def startup() -> None:
     database_ = app.state.database
     if not database_.is_connected:
         await database_.connect()
-    await meilisearch_init()
+    try:
+        await meilisearch_init()
+    except Exception as e:
+        print(f"MeiliSearch not available, skipping search indexing: {e}")
     if settings.telemetry_enabled:
         await telemetry_ping()
     asyncio.create_task(background_tasks())

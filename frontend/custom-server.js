@@ -1,0 +1,50 @@
+/*
+ * This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at https://mozilla.org/MPL/2.0/.
+ */
+
+// Wraps the SvelteKit adapter-node handler with a reverse proxy, so the
+// backend's own domain never needs to be reachable from a browser: every
+// request a browser makes stays on this service's own domain, and API /
+// realtime traffic is forwarded to the backend from here instead.
+import { createServer } from 'http';
+import httpProxy from 'http-proxy';
+import { handler } from './handler.js';
+
+const BACKEND_URL = process.env.API_URL;
+const PROXIED_PREFIXES = ['/api', '/socket.io', '/openapi.json'];
+
+const proxy = httpProxy.createProxyServer({ target: BACKEND_URL, changeOrigin: true, ws: true });
+proxy.on('error', (err, req, res) => {
+	console.error('Proxy error:', err.message);
+	if (res && !res.headersSent) {
+		res.writeHead(502);
+		res.end('Bad gateway');
+	}
+});
+
+function shouldProxy(url) {
+	return PROXIED_PREFIXES.some((prefix) => url === prefix || url.startsWith(prefix + '/') || url.startsWith(prefix + '?'));
+}
+
+const server = createServer((req, res) => {
+	if (shouldProxy(req.url)) {
+		proxy.web(req, res);
+		return;
+	}
+	handler(req, res);
+});
+
+server.on('upgrade', (req, socket, head) => {
+	if (shouldProxy(req.url)) {
+		proxy.ws(req, socket, head);
+	} else {
+		socket.destroy();
+	}
+});
+
+const port = process.env.PORT || 3000;
+server.listen(port, () => {
+	console.log(`QuizPlay frontend (with API proxy) listening on port ${port}`);
+});

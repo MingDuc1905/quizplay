@@ -41,6 +41,7 @@ RUN corepack enable && corepack prepare pnpm@7.26.2 --activate && pnpm i
 # copy files from previous step
 COPY --from=builder /usr/src/app/build .
 COPY --from=builder /usr/src/app/node_modules ./node_modules
+COPY --from=builder /usr/src/app/custom-server.js .
 
 # our app is running on port 3000 within the container, so need to expose it
 EXPOSE 3000

@@ -57,7 +57,9 @@ a)
   docker volume rm classquiz_db_data
   init
   run_tests
+  test_status=$?
   stop
+  exit "$test_status"
   ;;
 prepare)
   stop

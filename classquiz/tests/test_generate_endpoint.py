@@ -177,6 +177,40 @@ class TestGenerateFromDocument:
         )
         assert resp.status_code in (400, 401, 403)
 
+    def test_rejects_no_files_and_no_links(self, test_client):  # noqa: F811
+        token = self._login(test_client)
+        resp = test_client.post(
+            "/api/v1/generate/from-document",
+            data={"title": "Nothing attached"},
+            cookies={"access_token": token},
+        )
+        assert resp.status_code == 400
+        assert "at least one" in resp.json()["detail"]
+
+    @patch("classquiz.routers.generate.generate_questions", new_callable=AsyncMock)
+    @patch("classquiz.routers.generate.fetch_drive_file", new_callable=AsyncMock)
+    def test_generate_quiz_from_drive_link(self, mock_fetch_drive, mock_generate, test_client):  # noqa: F811
+        mock_generate.return_value = FAKE_QUESTIONS
+        mock_fetch_drive.return_value = (
+            _make_docx_bytes("Photosynthesis converts light energy into chemical energy stored in glucose."),
+            "drive-abc123.docx",
+        )
+        token = self._login(test_client)
+
+        resp = test_client.post(
+            "/api/v1/generate/from-document",
+            data={
+                "title": "From Drive",
+                "drive_links": "https://drive.google.com/file/d/abc123/view?usp=sharing"
+            },
+            cookies={"access_token": token},
+        )
+
+        assert resp.status_code == 200
+        mock_fetch_drive.assert_awaited_once()
+        prompt_text = mock_generate.await_args.args[0]
+        assert "drive-abc123.docx" in prompt_text
+
     def test_rejects_too_many_files(self, test_client):  # noqa: F811
         token = self._login(test_client)
         doc_bytes = _make_docx_bytes("x")

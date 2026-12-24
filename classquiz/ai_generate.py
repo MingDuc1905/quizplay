@@ -23,6 +23,87 @@ MAX_CHARS = 20000
 
 ALL_QUESTION_TYPES = ("ABCD", "TEXT", "MATCH_PAIRS", "ANAGRAM", "WORDSEARCH", "FILL_BLANK")
 
+DRIVE_FETCH_TIMEOUT = aiohttp.ClientTimeout(total=30)
+_DRIVE_ID_RE = re.compile(r"/d/([a-zA-Z0-9_-]{10,})|[?&]id=([a-zA-Z0-9_-]{10,})")
+
+
+class DriveLinkError(ValueError):
+    """A Drive link couldn't be resolved to a usable file - not our server's
+    fault, so routers/generate.py reports it as a 400, same as any other
+    bad input."""
+
+
+def _extract_drive_file_id(url: str) -> str:
+    match = _DRIVE_ID_RE.search(url)
+    if not match:
+        raise DriveLinkError(
+            "Couldn't find a file ID in that Google Drive/Docs link. "
+            "Use the 'Share' link for the file, with link sharing turned on."
+        )
+    return match.group(1) or match.group(2)
+
+
+async def fetch_drive_file(url: str, max_bytes: int) -> tuple[bytes, str]:
+    """Downloads a file shared from Google Drive/Docs/Slides, given its
+    public share link ('Anyone with the link' must be enabled - this never
+    signs in as the user, it just fetches what that link already serves
+    publicly). Returns (content, a synthetic filename with the right
+    extension) so the caller can feed it straight into
+    extract_text_from_file/extract_images_from_file like any upload."""
+    file_id = _extract_drive_file_id(url)
+    if "docs.google.com/document" in url:
+        fetch_url = f"https://docs.google.com/document/d/{file_id}/export?format=docx"
+        extension = ".docx"
+    elif "docs.google.com/presentation" in url:
+        fetch_url = f"https://docs.google.com/presentation/d/{file_id}/export/pptx"
+        extension = ".pptx"
+    else:
+        # A regular file (pdf/docx/pptx) uploaded to Drive and shared, as
+        # opposed to a native Google Doc/Slides file.
+        fetch_url = f"https://drive.google.com/uc?export=download&id={file_id}"
+        extension = None
+
+    async with aiohttp.ClientSession(timeout=DRIVE_FETCH_TIMEOUT) as session:
+        async with session.get(fetch_url) as resp:
+            if resp.status != 200:
+                raise DriveLinkError(f"Google Drive returned {resp.status} for that link")
+            content_type = resp.headers.get("content-type", "")
+            data = await resp.content.read(max_bytes + 1)
+            # Files Drive can't virus-scan (mainly larger ones) serve an
+            # HTML confirmation page instead of the file on the first
+            # request; it embeds a token the real download needs.
+            if "text/html" in content_type and extension is None:
+                html = data.decode("utf-8", errors="ignore")
+                confirm_match = re.search(r'confirm=([0-9A-Za-z_-]+)', html)
+                if not confirm_match:
+                    raise DriveLinkError(
+                        "That Drive link isn't a direct file (make sure 'Anyone with the "
+                        "link' can view it, not just specific people)"
+                    )
+                confirm_url = (
+                    f"https://drive.google.com/uc?export=download&confirm="
+                    f"{confirm_match.group(1)}&id={file_id}"
+                )
+                async with session.get(confirm_url) as resp2:
+                    if resp2.status != 200:
+                        raise DriveLinkError(f"Google Drive returned {resp2.status} for that link")
+                    data = await resp2.content.read(max_bytes + 1)
+    if len(data) > max_bytes:
+        raise DriveLinkError("That Drive file is too large")
+    if extension is None:
+        # A plain uploaded file - infer its type from the actual bytes,
+        # since Drive's download URL doesn't carry the original filename.
+        import puremagic
+
+        try:
+            ext_guess = puremagic.magic_string(data)[0].extension
+        except Exception:
+            ext_guess = None
+        extension = {".pdf": ".pdf", ".docx": ".docx", ".pptx": ".pptx", ".zip": ".docx"}.get(ext_guess, ext_guess)
+        if extension not in (".pdf", ".docx", ".pptx"):
+            raise DriveLinkError("That Drive file isn't a PDF, Word or PowerPoint document")
+    return data, f"drive-{file_id}{extension}"
+
 DEFAULT_GEMINI_MODEL = "gemini-3.5-flash"
 # Claude is only ever offered through the server's own shared key (see
 # routers/generate.py and routers/admin.py's allowlist), never a user's own

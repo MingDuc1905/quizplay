@@ -11,12 +11,14 @@ from pydantic import BaseModel
 from classquiz.ai_generate import (
     extract_text_from_file,
     extract_images_from_file,
+    fetch_drive_file,
     generate_questions,
     find_wikimedia_image,
     ALL_QUESTION_TYPES,
     AI_PROVIDERS,
     DEFAULT_CLAUDE_MODEL,
     DEFAULT_GEMINI_MODEL,
+    DriveLinkError,
 )
 from classquiz.auth import get_current_user
 from classquiz.cache import clear_cache_for_account
@@ -125,7 +127,8 @@ def _resolve_ai_credentials(user: User, provider_override: str | None, model_ove
 @limiter.limit("5/hour")
 async def generate_quiz_from_document(
     request: Request,
-    files: list[UploadFile] = File(...),
+    files: list[UploadFile] = File(default=[]),
+    drive_links: list[str] = Form(default=[]),
     title: str = Form(...),
     difficulty: str = Form("university"),
     question_count: int = Form(10),
@@ -134,8 +137,11 @@ async def generate_quiz_from_document(
     model: str | None = Form(None),
     user: User = Depends(get_current_user),
 ):
-    if len(files) > MAX_FILES:
-        raise HTTPException(status_code=400, detail=f"At most {MAX_FILES} files at once")
+    drive_links = [link for link in drive_links if link.strip()]
+    if len(files) + len(drive_links) == 0:
+        raise HTTPException(status_code=400, detail="Attach at least one file or Google Drive link")
+    if len(files) + len(drive_links) > MAX_FILES:
+        raise HTTPException(status_code=400, detail=f"At most {MAX_FILES} files/links at once")
     for f in files:
         if not f.filename.lower().endswith(ALLOWED_EXTENSIONS):
             raise HTTPException(status_code=400, detail="Only .pdf, .docx and .pptx files are supported")
@@ -149,16 +155,32 @@ async def generate_quiz_from_document(
     # running total) before any of them get parsed, so a request that's
     # going to be rejected for being too large never pays for parsing any
     # of it first.
+    filenames: list[str] = []
     contents: list[bytes] = []
     total_bytes = 0
-    for f in files:
-        content = await f.read(MAX_UPLOAD_BYTES + 1)
+
+    def _add_content(filename: str, content: bytes):
+        nonlocal total_bytes
         if len(content) > MAX_UPLOAD_BYTES:
-            raise HTTPException(status_code=400, detail=f"{f.filename} is too large")
+            raise HTTPException(status_code=400, detail=f"{filename} is too large")
         total_bytes += len(content)
         if total_bytes > MAX_TOTAL_UPLOAD_BYTES:
             raise HTTPException(status_code=400, detail="Combined file size is too large")
+        filenames.append(filename)
         contents.append(content)
+
+    for f in files:
+        _add_content(f.filename, await f.read(MAX_UPLOAD_BYTES + 1))
+    for link in drive_links:
+        try:
+            # A public Drive/Docs/Slides share link, fetched the same way
+            # anyone with the link could in a browser - this never signs
+            # in as the user, so the file must already be shared as
+            # "Anyone with the link".
+            content, filename = await fetch_drive_file(link, MAX_UPLOAD_BYTES)
+        except DriveLinkError as e:
+            raise HTTPException(status_code=400, detail=str(e))
+        _add_content(filename, content)
 
     # Credentials are checked here - after the cheap I/O-only size checks,
     # but before the CPU-expensive parsing below - so a request with no
@@ -168,22 +190,22 @@ async def generate_quiz_from_document(
 
     text_parts: list[str] = []
     document_images: list[bytes] = []
-    for f, content in zip(files, contents):
+    for filename, content in zip(filenames, contents):
         try:
             # Parsing a large pdf/docx/pptx is CPU-bound and can take a
             # while; off the event loop so it doesn't stall every other
             # request.
-            file_text = await asyncio.to_thread(extract_text_from_file, f.filename, content)
+            file_text = await asyncio.to_thread(extract_text_from_file, filename, content)
         except ValueError as e:
-            raise HTTPException(status_code=400, detail=f"{f.filename}: {e}")
+            raise HTTPException(status_code=400, detail=f"{filename}: {e}")
         except Exception:
             # pypdf/python-docx/python-pptx can raise all sorts of library-
             # specific errors on a corrupt or malformed file - all of that
             # is just "bad input", not a server error.
-            raise HTTPException(status_code=400, detail=f"{f.filename}: could not be read, it may be corrupted")
+            raise HTTPException(status_code=400, detail=f"{filename}: could not be read, it may be corrupted")
         if file_text.strip():
-            text_parts.append(f"--- {f.filename} ---\n{file_text}")
-        document_images.extend(await asyncio.to_thread(extract_images_from_file, f.filename, content))
+            text_parts.append(f"--- {filename} ---\n{file_text}")
+        document_images.extend(await asyncio.to_thread(extract_images_from_file, filename, content))
 
     text = "\n\n".join(text_parts)
     if len(text.strip()) < 50:
@@ -251,7 +273,7 @@ async def generate_quiz_from_document(
         public=False,
         title=_clean(title),
         description=_clean(
-            f"Auto-generated from {', '.join(f.filename for f in files)} ({difficulty} difficulty)"
+            f"Auto-generated from {', '.join(filenames)} ({difficulty} difficulty)"
         ),
         questions=[q.dict() for q in questions],
         user_id=user.id,

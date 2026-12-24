@@ -16,6 +16,7 @@
 	let question_count = 10;
 	let question_type = 'MIX';
 	let file_input: FileList;
+	let drive_links: string[] = [''];
 	let is_loading = false;
 
 	// AI provider/model + the user's own key, if they need one (not needed
@@ -71,12 +72,22 @@
 		{ value: 'FILL_BLANK', label: 'Fill blank' }
 	];
 
+	const add_drive_link = () => {
+		drive_links = [...drive_links, ''];
+	};
+
+	const remove_drive_link = (index: number) => {
+		drive_links = drive_links.filter((_, i) => i !== index);
+	};
+
 	const submit = async () => {
-		if (!file_input || file_input.length === 0 || title.trim() === '') {
+		const links = drive_links.map((l) => l.trim()).filter((l) => l !== '');
+		const file_count = file_input ? file_input.length : 0;
+		if (file_count + links.length === 0 || title.trim() === '') {
 			alertModal.set({
 				open: true,
 				title: 'Missing info',
-				body: 'Please enter a title and choose a file.'
+				body: 'Please enter a title and attach at least one file or Google Drive link.'
 			});
 			return;
 		}
@@ -90,8 +101,13 @@
 		}
 		is_loading = true;
 		const formdata = new FormData();
-		for (const f of file_input) {
-			formdata.append('files', f);
+		if (file_input) {
+			for (const f of file_input) {
+				formdata.append('files', f);
+			}
+		}
+		for (const link of links) {
+			formdata.append('drive_links', link);
 		}
 		formdata.append('title', title);
 		formdata.append('difficulty', difficulty);
@@ -208,7 +224,7 @@
 
 				<div>
 					<label class="block mb-1 font-medium" for="file"
-						>Document(s) (.pdf, .docx, .pptx) <span class="text-gray-500">(up to 5)</span></label
+						>Document(s) (.pdf, .docx, .pptx) <span class="text-gray-500">(up to 5 total)</span></label
 					>
 					<input
 						id="file"
@@ -218,6 +234,38 @@
 						bind:files={file_input}
 						class="w-full p-2 rounded-lg border border-gray-400 bg-transparent"
 					/>
+				</div>
+
+				<div>
+					<label class="block mb-1 font-medium" for="drive_link_0">
+						Or Google Drive link(s)
+						<span class="text-gray-500 font-normal"
+							>(file must be shared as "Anyone with the link")</span
+						>
+					</label>
+					<div class="flex flex-col gap-2">
+						{#each drive_links as link, i}
+							<div class="flex gap-2">
+								<input
+									id={`drive_link_${i}`}
+									type="text"
+									bind:value={drive_links[i]}
+									placeholder="https://drive.google.com/file/d/.../view"
+									class="w-full p-2 rounded-lg border border-gray-400 bg-transparent"
+								/>
+								{#if drive_links.length > 1}
+									<button
+										type="button"
+										class="px-3 text-gray-500 hover:text-red-500"
+										on:click={() => remove_drive_link(i)}>✕</button
+									>
+								{/if}
+							</div>
+						{/each}
+					</div>
+					<button type="button" class="text-sm text-blue-600 hover:underline mt-1" on:click={add_drive_link}>
+						+ Add another link
+					</button>
 				</div>
 
 				<div>

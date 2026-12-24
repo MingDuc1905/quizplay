@@ -17,6 +17,19 @@
 	let totp_data;
 	let backup_code;
 
+	// A password (or, for OAuth-only accounts, a TOTP code) is asked for
+	// again here because this only guards actions that *weaken* security -
+	// a stolen session cookie must not be enough on its own to turn 2FA off.
+	const prompt_reauth = (): { password: string; totp_code: string } | undefined => {
+		const value = prompt('Confirm your password (or TOTP code if you have no password) to continue:');
+		if (value === null || value === '') {
+			return undefined;
+		}
+		// Sent as both fields - the backend only checks whichever one actually
+		// applies to this account (password if set, otherwise TOTP).
+		return { password: value, totp_code: value };
+	};
+
 	const get_data = async () => {
 		const res1 = await fetch('/api/v1/users/me');
 		user_data = await res1.json();
@@ -27,18 +40,29 @@
 	};
 	let data = get_data();
 
-	const save_password_required = async () => {
-		console.log(user_data?.require_password, 'here');
-		if (!browser || user_data?.require_password === undefined) {
+	const save_password_required = async (next_value: boolean) => {
+		if (!browser) {
 			return;
+		}
+		let reauth = {};
+		if (next_value === false) {
+			const confirmed = prompt_reauth();
+			if (confirmed === undefined) {
+				return;
+			}
+			reauth = confirmed;
 		}
 		const res = await fetch('/api/v1/users/2fa/require_password', {
 			method: 'POST',
 			headers: {
 				'Content-Type': 'application/json'
 			},
-			body: JSON.stringify({ require_password: user_data?.require_password })
+			body: JSON.stringify({ require_password: next_value, ...reauth })
 		});
+		if (!res.ok) {
+			alert((await res.json()).detail ?? 'Failed to update');
+			return;
+		}
 		user_data.require_password = (await res.json()).require_password;
 	};
 
@@ -75,21 +99,49 @@
 	};
 
 	const disable_totp = async () => {
-		await fetch(`/api/v1/users/2fa/totp`, { method: 'DELETE' });
+		const reauth = prompt_reauth();
+		if (reauth === undefined) {
+			return;
+		}
+		const res = await fetch(`/api/v1/users/2fa/totp`, {
+			method: 'DELETE',
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify(reauth)
+		});
+		if (!res.ok) {
+			alert((await res.json()).detail ?? 'Failed to disable 2FA');
+			return;
+		}
 		data = get_data();
 	};
 
 	const enable_totp = async () => {
 		const res = await fetch('/api/v1/users/2fa/totp', { method: 'POST' });
-		data = get_data();
 		totp_data = await res.json();
 	};
 
 	const get_backup_code = async () => {
-		if (!confirm('If you continue, your old backup-code will be removed.')) {
+		const res = await fetch('/api/v1/users/2fa/backup_code');
+		backup_code = (await res.json()).code;
+	};
+
+	const regenerate_backup_code = async () => {
+		if (!confirm('If you continue, your old backup-code will stop working.')) {
 			return;
 		}
-		const res = await fetch('/api/v1/users/2fa/backup_code');
+		const reauth = prompt_reauth();
+		if (reauth === undefined) {
+			return;
+		}
+		const res = await fetch('/api/v1/users/2fa/backup_code/regenerate', {
+			method: 'POST',
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify(reauth)
+		});
+		if (!res.ok) {
+			alert((await res.json()).detail ?? 'Failed to regenerate backup code');
+			return;
+		}
 		backup_code = (await res.json()).code;
 	};
 	$: console.log(user_data?.require_password, 'hello');
@@ -104,7 +156,8 @@
 				<h2 class="text-center text-2xl">Backup-Code</h2>
 				<div class="flex h-full w-full justify-center">
 					<div class="m-auto">
-						<BrownButton on:click={get_backup_code}>Get Backup-Codes</BrownButton>
+						<BrownButton on:click={get_backup_code}>Get Backup-Code</BrownButton>
+						<BrownButton on:click={regenerate_backup_code}>Regenerate</BrownButton>
 					</div>
 				</div>
 			</div>
@@ -116,8 +169,7 @@
 							<div class="flex items-center space-x-2">
 								<button
 									on:click={() => {
-										user_data.require_password = !user_data.require_password;
-										save_password_required();
+										save_password_required(!user_data.require_password);
 									}}
 									type="button"
 									role="switch"
@@ -138,8 +190,7 @@
 								<button
 									type="button"
 									on:click={() => {
-										user_data.require_password = !user_data.require_password;
-										save_password_required();
+										save_password_required(!user_data.require_password);
 									}}
 									role="switch"
 									aria-checked="false"
@@ -214,7 +265,7 @@
 {/await}
 
 {#if totp_data}
-	<TotpSetup bind:totp_data />
+	<TotpSetup bind:totp_data on_confirmed={() => (data = get_data())} />
 {/if}
 
 {#if backup_code}

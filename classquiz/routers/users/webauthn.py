@@ -29,7 +29,7 @@ async def request_add_key_data(user: User = Depends(get_current_user)):
     user = await User.objects.prefetch_related("fidocredentialss").get(id=user.id)
     options = generate_registration_options(
         rp_id=urllib.parse.urlparse(settings.root_address).hostname,
-        rp_name="ClassQuiz",
+        rp_name="QuizPlay",
         user_id=user.id.hex,
         user_name=user.email,
         exclude_credentials=[
@@ -41,7 +41,7 @@ async def request_add_key_data(user: User = Depends(get_current_user)):
             COSEAlgorithmIdentifier.ECDSA_SHA_256,
             COSEAlgorithmIdentifier.RSASSA_PKCS1_v1_5_SHA_256,
         ],
-        timeout=600,
+        timeout=60000,
     )
     await redis.set(f"add_webauthn:{user.id.hex}", base64.b64encode(options.challenge), ex=610)
     return options
@@ -56,12 +56,15 @@ async def confirm_add_key_data(credential: RegistrationCredential, user: User = 
     credential.id = base64.urlsafe_b64encode(credential.raw_id).decode("utf-8").replace("=", "")
     credential.response.client_data_json = base64.b64decode(credential.response.client_data_json + b"==")
     credential.response.attestation_object = base64.urlsafe_b64decode(credential.response.attestation_object + b"==")
-    verification = verify_registration_response(
-        credential=credential,
-        expected_challenge=current_registration_challenge,
-        expected_rp_id=urllib.parse.urlparse(settings.root_address).hostname,
-        expected_origin=settings.root_address,
-    )
+    try:
+        verification = verify_registration_response(
+            credential=credential,
+            expected_challenge=current_registration_challenge,
+            expected_rp_id=urllib.parse.urlparse(settings.root_address).hostname,
+            expected_origin=settings.root_address,
+        )
+    except Exception:
+        raise HTTPException(status_code=400, detail="Could not verify that security key")
     new_credential = FidoCredentials(
         id=verification.credential_id,
         public_key=verification.credential_public_key,
@@ -69,6 +72,7 @@ async def confirm_add_key_data(credential: RegistrationCredential, user: User = 
     )
     user = await User.objects.prefetch_related("fidocredentialss").get(id=user.id)
     await user.fidocredentialss.add(new_credential)
+    await redis.delete(f"add_webauthn:{user.id.hex}")
 
 
 class SecurityKey(BaseModel):

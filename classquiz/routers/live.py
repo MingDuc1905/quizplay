@@ -20,6 +20,9 @@ from classquiz.db.models import (
     ABCDQuizAnswer,
     QuizQuestionType,
     VotingQuizAnswer,
+    TextQuizAnswer,
+    MatchPairAnswer,
+    WordSearchAnswer,
     AnswerDataList,
 )
 from classquiz.auth import check_api_key
@@ -39,7 +42,9 @@ class _ABCDQuizAnswer(ABCDQuizAnswer):
 
 
 class _QuizQuestion(QuizQuestion):
-    answers: list[ABCDQuizAnswer] | RangeQuizAnswer | list[VotingQuizAnswer]
+    answers: list[ABCDQuizAnswer] | RangeQuizAnswer | list[TextQuizAnswer] | list[
+        VotingQuizAnswer
+    ] | list[MatchPairAnswer] | list[WordSearchAnswer] | str
 
     @validator("answers")
     def answers_not_none_if_abcd_type(cls, v, values):
@@ -134,12 +139,13 @@ async def get_live_game_data(
 
 @router.get("/user_count")
 async def get_game_user_count(game_pin: str, api_key: str, as_string: bool = False, as_array: bool = False):
-    # if redis_res is None:
-    #     raise HTTPException(status_code=404, detail="Game not found")
     user_id = await check_api_key(api_key)
-    redis_res = await redis.get(f"game_session:{game_pin}")
-    if redis_res is None:
+    game_data = await redis.get(f"game:{game_pin}")
+    if game_data is None:
         game_pin = await redis.get(f"game_pin:{user_id}:{game_pin}")
+        game_data = await redis.get(f"game:{game_pin}")
+    if game_data is None or user_id is None or PlayGame.parse_raw(game_data).user_id != user_id:
+        raise HTTPException(status_code=404, detail="Game not found or API key not found")
     player_count = await redis.scard(f"game_session:{game_pin}:players")
     if as_string:
         player_count = str(player_count)
@@ -222,6 +228,8 @@ async def get_live_player_scores(game_pin: str, api_key: str):
         redis_res = await redis.get(f"game:{game_pin}")
     if redis_res is None or user_id is None:
         raise HTTPException(status_code=404, detail="Game not found or API key not found")
+    if PlayGame.parse_raw(redis_res).user_id != user_id:
+        raise HTTPException(status_code=404, detail="Game not found or API key not found")
     res = await redis.hgetall(f"game_session:{game_pin}:player_scores")
     return_arr = []
     for username in res:
@@ -240,6 +248,8 @@ async def too_stupid_to_come_up_with_a_name(game_pin: str, api_key: str, in_huma
     if redis_res is None or user_id is None:
         raise HTTPException(status_code=404, detail="Game not found or API key not found")
     game = PlayGame.parse_raw(redis_res)
+    if game.user_id != user_id:
+        raise HTTPException(status_code=404, detail="Game not found or API key not found")
     for i, question in enumerate(game.questions):
         if question.type == QuizQuestionType.ABCD:
             for o, answer in enumerate(question.answers):
@@ -272,6 +282,8 @@ async def voting_results(game_pin: str, api_key: str, as_array: bool = False):
     if redis_res is None or user_id is None:
         raise HTTPException(status_code=404, detail="Game not found or API key not found")
     game = PlayGame.parse_raw(redis_res)
+    if game.user_id != user_id:
+        raise HTTPException(status_code=404, detail="Game not found or API key not found")
     if game.questions[game.current_question].type != QuizQuestionType.VOTING:
         return
     answer_data = await redis.get(f"game_session:{game_pin}:{game.current_question}")

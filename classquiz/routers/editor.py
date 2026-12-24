@@ -13,6 +13,7 @@ from fastapi import APIRouter, File, UploadFile, HTTPException, Depends
 from pydantic import BaseModel
 
 from classquiz.config import settings, redis, storage, meilisearch, ALLOWED_TAGS_FOR_QUIZ, server_regex
+from classquiz.helpers import safe_meilisearch_call
 from classquiz.db.models import (
     ABCDQuizAnswer,
     MatchPairAnswer,
@@ -238,9 +239,15 @@ async def finish_edit(edit_id: str, quiz_input: QuizInput, user: User = Depends(
         # edit) - and don't also add_documents right after, which just
         # redid the same upsert a second time for no reason.
         if not quiz.public:
-            meilisearch.index(settings.meilisearch_index).delete_document(str(quiz.id))
+            quiz_id = str(quiz.id)
+            await safe_meilisearch_call(
+                lambda: meilisearch.index(settings.meilisearch_index).delete_document(quiz_id)
+            )
         else:
-            meilisearch.index(settings.meilisearch_index).update_documents([await get_meili_data(quiz)])
+            meili_doc = await get_meili_data(quiz)
+            await safe_meilisearch_call(
+                lambda: meilisearch.index(settings.meilisearch_index).update_documents([meili_doc])
+            )
         for image in images_to_delete:
             if image is not None:
                 try:
@@ -261,7 +268,10 @@ async def finish_edit(edit_id: str, quiz_input: QuizInput, user: User = Depends(
         )
         await redis.delete("global_quiz_count")
         if quiz_input.public:
-            meilisearch.index(settings.meilisearch_index).add_documents([await get_meili_data(quiz)])
+            meili_doc = await get_meili_data(quiz)
+            await safe_meilisearch_call(
+                lambda: meilisearch.index(settings.meilisearch_index).add_documents([meili_doc])
+            )
         try:
             await redis.srem("edit_sessions", edit_id)
             await redis.delete(f"edit_session:{edit_id}")

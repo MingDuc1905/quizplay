@@ -4,6 +4,7 @@
 import uuid
 
 import asyncpg
+import bleach
 from fastapi import APIRouter, Request, HTTPException, Response
 from classquiz.config import settings
 
@@ -26,12 +27,12 @@ class Userinfo(BaseModel):
     sub: str
     email: str
     email_verified: bool
-    at_hash: str
-    nonce: str
+    at_hash: str | None = None
+    nonce: str | None = None
     name: str
-    picture: str
-    given_name: str
-    locale: str
+    picture: str | None = None
+    given_name: str | None = None
+    locale: str | None = None
     iat: int
     exp: int
 
@@ -84,7 +85,7 @@ async def auth(request: Request, response: Response):
             await User.objects.create(
                 id=uuid.uuid4(),
                 email=user_data.email,
-                username=user_data.name,
+                username=bleach.clean(user_data.name, tags=[], strip=True),
                 verified=user_data.email_verified,
                 auth_type=UserAuthTypes.GOOGLE,
                 google_uid=user_data.sub,
@@ -99,7 +100,7 @@ async def auth(request: Request, response: Response):
                         await User.objects.create(
                             id=uuid.uuid4(),
                             email=user_data.email,
-                            username=f"{user_data.name}{counter}",
+                            username=bleach.clean(f"{user_data.name}{counter}", tags=[], strip=True),
                             verified=user_data.email_verified,
                             auth_type=UserAuthTypes.GOOGLE,
                             google_uid=user_data.sub,
@@ -110,7 +111,7 @@ async def auth(request: Request, response: Response):
                         counter += 1
                         error = True
             else:
-                raise HTTPException(status_code=500, detail=str(e))
+                raise HTTPException(status_code=500, detail="Something went wrong while creating your account")
     user = await User.objects.get_or_none(
         email=user_data.email, google_uid=user_data.sub, auth_type=UserAuthTypes.GOOGLE, verified=True
     )

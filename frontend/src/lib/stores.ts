@@ -40,9 +40,9 @@ export const createQueryParamsStore = (key: string) => {
 			params[key] = value;
 			const urlSearchParams = new URLSearchParams(params);
 			goto(`?${urlSearchParams.toString()}`, {
-				keepfocus: true,
+				keepFocus: true,
 				replaceState: true,
-				noscroll: true
+				noScroll: true
 			});
 		}
 	};

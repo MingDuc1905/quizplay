@@ -391,7 +391,7 @@
 												class="flex justify-center align-middle items-center"
 											>
 												{#await import('$lib/play/admin/slide.svelte')}
-													<Spinner my={false} />
+													<Spinner my_20={false} />
 												{:then c}
 													<div class="max-h-[50%] max-w-[60%]">
 														<svelte:component

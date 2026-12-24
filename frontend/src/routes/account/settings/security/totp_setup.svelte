@@ -6,11 +6,31 @@
 <script lang="ts">
 	import QRCode from 'qrcode';
 	import Spinner from '$lib/Spinner.svelte';
+	import BrownButton from '$lib/components/buttons/brown.svelte';
 
 	export let totp_data: { url: string; secret: string } | undefined;
+	export let on_confirmed: () => void = () => {};
+
+	let code = '';
+	let error = '';
 
 	const get_image_url = async () => {
 		return await QRCode.toDataURL(totp_data.url);
+	};
+
+	const confirm_code = async () => {
+		error = '';
+		const res = await fetch('/api/v1/users/2fa/totp/confirm', {
+			method: 'POST',
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify({ totp_code: code })
+		});
+		if (!res.ok) {
+			error = (await res.json()).detail ?? 'Incorrect code';
+			return;
+		}
+		on_confirmed();
+		totp_data = undefined;
 	};
 </script>
 
@@ -51,8 +71,24 @@
 					{/await}
 					<p class="m-auto select-all font-mono">{totp_data.secret}</p>
 				</div>
-				<div class="flex justify-center h-5/6 w-full">
-					<p class="m-auto text-3xl p-4">Do not forget to save your recovery-code!</p>
+				<div class="flex flex-col justify-center h-5/6 w-full">
+					<p class="m-auto text-center p-4">
+						Enter the 6-digit code from your authenticator app to finish setup:
+					</p>
+					<input
+						class="m-auto border rounded px-2 py-1 text-center font-mono w-32"
+						type="text"
+						inputmode="numeric"
+						maxlength="6"
+						bind:value={code}
+						placeholder="123456"
+					/>
+					{#if error}
+						<p class="m-auto text-red-600 text-sm">{error}</p>
+					{/if}
+					<div class="m-auto mt-2">
+						<BrownButton on:click={confirm_code}>Confirm</BrownButton>
+					</div>
 				</div>
 			</div>
 		</div>

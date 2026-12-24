@@ -53,7 +53,8 @@ export const mint = async (
 		counter += 1;
 	}
 	const t2 = performance.now();
-	// eslint-disable-next-line no-undef
-	plausible('Hashcash', { props: { ms_taken: t2 - t1 } });
+	if (typeof window !== 'undefined' && typeof window.plausible === 'function') {
+		window.plausible('Hashcash', { props: { ms_taken: t2 - t1 } });
+	}
 	return `${challenge}:${result}`;
 };

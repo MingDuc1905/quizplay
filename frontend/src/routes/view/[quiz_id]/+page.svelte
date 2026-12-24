@@ -254,7 +254,7 @@
 						</div>
 					{:else if question.type === QuizQuestionType.SLIDE}
 						{#await import('$lib/play/admin/slide.svelte')}
-							<Spinner my={false} />
+							<Spinner my_20={false} />
 						{:then c}
 							<div class="max-h-[90%] max-w-[90%]">
 								<svelte:component this={c.default} bind:question />

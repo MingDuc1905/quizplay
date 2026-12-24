@@ -11,7 +11,7 @@ from random import randint
 
 import ormar.exceptions
 
-from classquiz.helpers import get_meili_data, generate_spreadsheet
+from classquiz.helpers import get_meili_data, generate_spreadsheet, safe_meilisearch_call
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import JSONResponse, StreamingResponse
 from pydantic import ValidationError, BaseModel
@@ -51,7 +51,10 @@ async def create_quiz_lol(quiz_input: QuizInput, user: User = Depends(get_curren
     quiz = Quiz(**quiz_input.dict(), user_id=user.id, id=uuid.uuid4())
     await redis.delete("global_quiz_count")
     if quiz_input.public:
-        meilisearch.index(settings.meilisearch_index).add_documents([await get_meili_data(quiz)])
+        meili_doc = await get_meili_data(quiz)
+        await safe_meilisearch_call(
+            lambda: meilisearch.index(settings.meilisearch_index).add_documents([meili_doc])
+        )
     return await quiz.save()
 
 
@@ -254,9 +257,15 @@ async def update_quiz(quiz_id: str, quiz_input: QuizInput, user: User = Depends(
         # pre-update copy - this used to push the OLD data to MeiliSearch
         # every time, so search results lagged the actual quiz by one edit.
         if was_public and not quiz.public:
-            meilisearch.index(settings.meilisearch_index).delete_document(str(quiz.id))
+            quiz_id = str(quiz.id)
+            await safe_meilisearch_call(
+                lambda: meilisearch.index(settings.meilisearch_index).delete_document(quiz_id)
+            )
         elif quiz.public:
-            meilisearch.index(settings.meilisearch_index).update_documents([await get_meili_data(quiz)])
+            meili_doc = await get_meili_data(quiz)
+            await safe_meilisearch_call(
+                lambda: meilisearch.index(settings.meilisearch_index).update_documents([meili_doc])
+            )
 
         return await quiz.update()
 
@@ -289,7 +298,8 @@ async def delete_quiz(quiz_id: str, user: User = Depends(get_current_user)):
             pass
     if len(pics_to_delete) != 0:
         await storage.delete(pics_to_delete)
-    meilisearch.index(settings.meilisearch_index).delete_document(str(quiz.id))
+    quiz_id = str(quiz.id)
+    await safe_meilisearch_call(lambda: meilisearch.index(settings.meilisearch_index).delete_document(quiz_id))
     return await quiz.delete()
 
 

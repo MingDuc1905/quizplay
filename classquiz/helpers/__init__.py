@@ -3,6 +3,8 @@
 #  file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 import asyncio
+import logging
+from typing import Callable
 from typing import Optional
 
 import ormar.exceptions
@@ -12,10 +14,21 @@ import xlsxwriter
 from aiohttp import ClientSession
 from io import BytesIO
 from PIL import Image
+from meilisearch.errors import MeiliSearchError
 from classquiz.config import meilisearch, settings
 from classquiz.helpers.hashcash import check as hc_check
 
 settings = settings()
+
+
+async def safe_meilisearch_call(call: Callable) -> None:
+    """Keep a MeiliSearch outage (the free tier sleeps when idle) from
+    taking down quiz creation/editing/deletion with it - search staying
+    briefly stale is fine, a 500 on every quiz edit is not."""
+    try:
+        await asyncio.to_thread(call)
+    except MeiliSearchError:
+        logging.warning("MeiliSearch call failed, continuing without it", exc_info=True)
 
 
 async def get_meili_data(quiz: Quiz) -> dict:

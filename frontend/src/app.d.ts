@@ -17,3 +17,9 @@ declare namespace App {
 
 	// interface Stuff {}
 }
+
+interface Window {
+	// Injected by the Plausible analytics snippet in +layout.svelte, only
+	// when it's configured - absent in dev/self-hosted setups without it.
+	plausible?: (eventName: string, options?: { props?: Record<string, unknown> }) => void;
+}

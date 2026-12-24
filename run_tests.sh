@@ -25,11 +25,15 @@ init() {
 }
 
 wait_for_postgres() {
-  for i in $(seq 1 30); do
-    docker exec classquiz_db pg_isready -U postgres >/dev/null 2>&1 && return 0
+  for i in $(seq 1 60); do
+    if docker exec classquiz_db pg_isready -U postgres >/dev/null 2>&1; then
+      echo "Postgres is ready (after ${i}s)"
+      return 0
+    fi
     sleep 1
   done
-  echo "Postgres did not become ready in time" >&2
+  echo "Postgres did not become ready in time; container logs:" >&2
+  docker logs classquiz_db >&2
   exit 1
 }
 

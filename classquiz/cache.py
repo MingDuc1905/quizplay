@@ -14,9 +14,15 @@ from classquiz.db.models import User
 settings = settings()
 
 
+def _cache_key(content: str) -> str:
+    # Prefixed so a username that happens to collide with some other raw
+    # Redis key (session id, edit token, etc.) can't read/clobber it.
+    return f"user_cache:{content}"
+
+
 async def cache_account(criteria: str, content: str) -> Union[User, None]:
     async def insert_into_redis(usermodel: User, key: str):
-        await redis.set(key, usermodel.json(), ex=settings.cache_expiry)
+        await redis.set(_cache_key(key), usermodel.json(), ex=settings.cache_expiry)
 
     if criteria == "email":
         try:
@@ -45,13 +51,13 @@ async def cache_account(criteria: str, content: str) -> Union[User, None]:
 
 
 async def clear_cache_for_account(user: User):
-    await redis.delete(user.email)
-    await redis.delete(user.username)
-    await redis.delete(str(user.id))
+    await redis.delete(_cache_key(user.email))
+    await redis.delete(_cache_key(user.username))
+    await redis.delete(_cache_key(str(user.id)))
 
 
 async def get_from_redis(key: str) -> Union[None, User]:
-    user = await redis.get(key)
+    user = await redis.get(_cache_key(key))
     if user is None:
         return None
     else:

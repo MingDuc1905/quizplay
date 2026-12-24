@@ -3,7 +3,6 @@
 #  file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 import asyncio
-import html
 import re
 import uuid
 from typing import Optional
@@ -14,7 +13,17 @@ from fastapi import APIRouter, File, UploadFile, HTTPException, Depends
 from pydantic import BaseModel
 
 from classquiz.config import settings, redis, storage, meilisearch, ALLOWED_TAGS_FOR_QUIZ, server_regex
-from classquiz.db.models import Quiz, QuizInput, User, QuizQuestionType
+from classquiz.db.models import (
+    ABCDQuizAnswer,
+    MatchPairAnswer,
+    Quiz,
+    QuizInput,
+    User,
+    QuizQuestionType,
+    TextQuizAnswer,
+    VotingQuizAnswer,
+    WordSearchAnswer,
+)
 import puremagic
 from classquiz.auth import get_current_user
 import os
@@ -28,7 +37,9 @@ settings = settings()
 
 router = APIRouter()
 
-allowed_image_extensions = [".gif", ".jpg", ".jpeg", ".png", ".svg", ".webp", ".jfif"]
+# .svg is excluded: it can embed <script>, and would be served back to other
+# users' browsers as an "image".
+allowed_image_extensions = [".gif", ".jpg", ".jpeg", ".png", ".webp", ".jfif"]
 
 
 class InitEditorResponse(BaseModel):
@@ -59,7 +70,9 @@ async def init_editor(edit: bool, quiz_id: Optional[UUID] = None, user: User = D
         raise HTTPException(status_code=400, detail="Edit can't be true if quiz_id is None")
     if quiz_id is None:
         quiz_id = uuid.uuid4()
-    edit_id = os.urandom(4).hex()
+    # 16 bytes (128-bit), not 4 (32-bit): the old size was brute-forceable
+    # against a public endpoint within a 1-hour session lifetime.
+    edit_id = os.urandom(16).hex()
     await redis.sadd("edit_sessions", edit_id)
     await redis.set(
         f"edit_session:{edit_id}", EditSessionData(quiz_id=quiz_id, edit=edit, user_id=user.id).json(), ex=3600
@@ -72,9 +85,11 @@ class GetPowData(BaseModel):
 
 
 @router.get("/pow", response_model=GetPowData)
-async def get_pow_data(edit_id: str):
+async def get_pow_data(edit_id: str, user: User = Depends(get_current_user)):
     session_data = await redis.get(f"edit_session:{edit_id}")
     if session_data is None:
+        raise HTTPException(status_code=401, detail="Edit ID not found!")
+    if EditSessionData.parse_raw(session_data).user_id != user.id:
         raise HTTPException(status_code=401, detail="Edit ID not found!")
     random_str = os.urandom(8).hex()
     await redis.set(f"edit_session:{edit_id}:pow", random_str, ex=3800)
@@ -87,13 +102,16 @@ class UploadImageReturn(BaseModel):
 
 
 @router.post("/image", response_model=UploadImageReturn)
-async def upload_image(edit_id: str, pow_data: str, file: UploadFile = File()):
+async def upload_image(edit_id: str, pow_data: str, file: UploadFile = File(), user: User = Depends(get_current_user)):
     session_data = await redis.get(f"edit_session:{edit_id}")
     pow_data_server = await redis.get(f"edit_session:{edit_id}:pow")
     uploaded_images = await redis.llen(f"edit_session:{edit_id}:images")
     if pow_data_server is None:
         raise HTTPException(status_code=401, detail="Edit ID not found!")
     if session_data is None:
+        raise HTTPException(status_code=401, detail="Edit ID not found!")
+    session_data = EditSessionData.parse_raw(session_data)
+    if session_data.user_id != user.id:
         raise HTTPException(status_code=401, detail="Edit ID not found!")
     if uploaded_images == 0 and not check_hashcash(pow_data, pow_data_server, "8"):
         raise HTTPException(status_code=401, detail="Edit ID not found!")
@@ -108,7 +126,6 @@ async def upload_image(edit_id: str, pow_data: str, file: UploadFile = File()):
         raise HTTPException(status_code=400, detail="Image couldn't be identified!")
     if pm_data.extension not in allowed_image_extensions:
         raise HTTPException(status_code=400, detail="Image-type now allowed!")
-    session_data = EditSessionData.parse_raw(session_data)
     file_name = f"{session_data.quiz_id}--{uuid.uuid4()}"
     await storage.upload(file_name=file_name, file_data=file_bytes)
     await redis.lpush(f"edit_session:{edit_id}:images", file_name)
@@ -118,29 +135,45 @@ async def upload_image(edit_id: str, pow_data: str, file: UploadFile = File()):
 
 
 @router.post("/finish")
-async def finish_edit(edit_id: str, quiz_input: QuizInput):
+async def finish_edit(edit_id: str, quiz_input: QuizInput, user: User = Depends(get_current_user)):
     session_data = await redis.get(f"edit_session:{edit_id}")
     if session_data is None:
         raise HTTPException(status_code=401, detail="Edit ID not found!")
     session_data = EditSessionData.parse_raw(session_data)
-    quiz_input.title = html.unescape(bleach.clean(quiz_input.title, tags=ALLOWED_TAGS_FOR_QUIZ, strip=True))
-    quiz_input.description = html.unescape(bleach.clean(quiz_input.description, tags=ALLOWED_TAGS_FOR_QUIZ, strip=True))
+    if session_data.user_id != user.id:
+        raise HTTPException(status_code=401, detail="Edit ID not found!")
+    quiz_input.title = bleach.clean(quiz_input.title, tags=ALLOWED_TAGS_FOR_QUIZ, strip=True)
+    quiz_input.description = bleach.clean(quiz_input.description, tags=ALLOWED_TAGS_FOR_QUIZ, strip=True)
     if quiz_input.background_color is not None:
-        quiz_input.background_color = html.unescape(bleach.clean(quiz_input.background_color, tags=[], strip=True))
+        quiz_input.background_color = bleach.clean(quiz_input.background_color, tags=[], strip=True)
 
+    # Every answer type carries user-controlled text, not just ABCD - the
+    # ABCD-only pass this used to be left the other types' text (TEXT,
+    # MATCH_PAIRS, ANAGRAM, WORDSEARCH, FILL_BLANK, VOTING) rendered via
+    # {@html} on the frontend unsanitized. Each answer class's text field(s)
+    # are handled explicitly (not by field name alone): ABCDQuizAnswer.right
+    # is a bool flag, not text, even though MatchPairAnswer.right is text -
+    # the same field name means different things on different answer types.
     for i, question in enumerate(quiz_input.questions):
-        if question.type == QuizQuestionType.ABCD:
-            for i2, answer in enumerate(question.answers):
+        answers = question.answers
+        if not isinstance(answers, list):
+            continue
+        for i2, answer in enumerate(answers):
+            target = quiz_input.questions[i].answers[i2]
+            if isinstance(answer, (ABCDQuizAnswer, VotingQuizAnswer)):
                 if answer.color is not None:
-                    quiz_input.questions[i].answers[i2].color = html.unescape(
-                        bleach.clean(answer.color, tags=[], strip=True)
-                    )
-                if answer.answer == "":
-                    quiz_input.questions[i].answers[i2].answer = None
-                if answer.answer is not None:
-                    quiz_input.questions[i].answers[i2].answer = html.unescape(
-                        bleach.clean(answer.answer, tags=ALLOWED_TAGS_FOR_QUIZ, strip=True)
-                    )
+                    target.color = bleach.clean(answer.color, tags=[], strip=True)
+                if answer.answer == "" and isinstance(answer, ABCDQuizAnswer):
+                    target.answer = None
+                elif answer.answer is not None:
+                    target.answer = bleach.clean(answer.answer, tags=ALLOWED_TAGS_FOR_QUIZ, strip=True)
+            elif isinstance(answer, TextQuizAnswer):
+                target.answer = bleach.clean(answer.answer, tags=ALLOWED_TAGS_FOR_QUIZ, strip=True)
+            elif isinstance(answer, MatchPairAnswer):
+                target.left = bleach.clean(answer.left, tags=ALLOWED_TAGS_FOR_QUIZ, strip=True)
+                target.right = bleach.clean(answer.right, tags=ALLOWED_TAGS_FOR_QUIZ, strip=True)
+            elif isinstance(answer, WordSearchAnswer):
+                target.word = bleach.clean(answer.word, tags=ALLOWED_TAGS_FOR_QUIZ, strip=True)
     image_id_regex = r"^.{36}--.{36}$"
     imgur_regex = r"^https://i\.imgur\.com\/.{7}.(jpg|png|gif)$"
 
@@ -162,8 +195,8 @@ async def finish_edit(edit_id: str, quiz_input: QuizInput):
 
     for i, question in enumerate(quiz_input.questions):
         image = question.image
-        quiz_input.questions[i].question = html.unescape(
-            bleach.clean(quiz_input.questions[i].question, tags=ALLOWED_TAGS_FOR_QUIZ, strip=True)
+        quiz_input.questions[i].question = bleach.clean(
+            quiz_input.questions[i].question, tags=ALLOWED_TAGS_FOR_QUIZ, strip=True
         )
         if image == "":
             question.image = None
@@ -191,11 +224,6 @@ async def finish_edit(edit_id: str, quiz_input: QuizInput):
 
     if session_data.edit:
         quiz = old_quiz_data
-        meilisearch.index(settings.meilisearch_index).update_documents([await get_meili_data(quiz)])
-        if not quiz_input.public:
-            meilisearch.index(settings.meilisearch_index).delete_document(str(quiz.id))
-        else:
-            meilisearch.index(settings.meilisearch_index).add_documents([await get_meili_data(quiz)])
         quiz.title = quiz_input.title
         quiz.public = quiz_input.public
         quiz.description = quiz_input.description
@@ -204,6 +232,15 @@ async def finish_edit(edit_id: str, quiz_input: QuizInput):
         quiz.cover_image = quiz_input.cover_image
         quiz.background_color = quiz_input.background_color
         quiz.background_image = quiz_input.background_image
+        # Index the quiz's new content, not the stale pre-edit copy (the
+        # update_documents call used to run before any of the fields above
+        # were assigned, so search results lagged the actual quiz by one
+        # edit) - and don't also add_documents right after, which just
+        # redid the same upsert a second time for no reason.
+        if not quiz.public:
+            meilisearch.index(settings.meilisearch_index).delete_document(str(quiz.id))
+        else:
+            meilisearch.index(settings.meilisearch_index).update_documents([await get_meili_data(quiz)])
         for image in images_to_delete:
             if image is not None:
                 try:

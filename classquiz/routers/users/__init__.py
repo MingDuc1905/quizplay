@@ -13,7 +13,6 @@ from fastapi import APIRouter, Response, HTTPException, Request, Depends, status
 from fastapi.background import BackgroundTasks
 from fastapi.responses import JSONResponse, RedirectResponse, PlainTextResponse
 from fastapi.security import OAuth2PasswordRequestForm
-import html
 
 from jose import jwt, JWTError
 
@@ -24,8 +23,8 @@ import base64
 from classquiz.oauth.authenticate_user import rememberme_check, log_user_in
 
 from classquiz.auth import (
-    get_password_hash,
-    verify_password,
+    get_password_hash_async,
+    verify_password_async,
     authenticate_user,
     get_current_user,
 )
@@ -78,8 +77,8 @@ async def create_user(
     if len(res) != 0:
         raise HTTPException(status_code=409, detail="User already exists")
 
-    user.password = get_password_hash(user.password)
-    user.username = html.unescape(bleach.clean(user.username, tags=[], strip=True))
+    user.password = await get_password_hash_async(user.password)
+    user.username = bleach.clean(user.username, tags=[], strip=True)
     if len(user.username) == 32:
         return JSONResponse({"details": "Username mustn't be 32 characters long"}, 400)
     await user.save()
@@ -161,9 +160,9 @@ async def change_password(
     response: Response,
     user: User = Depends(get_current_user),
 ):
-    if not verify_password(password_data.old_password, user.password):
+    if not await verify_password_async(password_data.old_password, user.password):
         raise HTTPException(status_code=400, detail="Incorrect password")
-    user.password = get_password_hash(password_data.new_password)
+    user.password = await get_password_hash_async(password_data.new_password)
     await user.update()
     await clear_cache_for_account(user)
     await UserSession.objects.filter(user=user).delete()
@@ -230,8 +229,9 @@ async def reset_password_with_token(request: Request, reset_password: ResetPassw
     user = await User.objects.filter(id=uuid.UUID(redis_res)).get_or_none()
     if user is None:
         raise HTTPException(status_code=400, detail="Invalid token")
-    user.password = get_password_hash(reset_password.password)
+    user.password = await get_password_hash_async(reset_password.password)
     await user.update()
+    await redis.delete(f"reset_passwd:{reset_password.token}")
     await _sign_out_everywhere(user)
     response.delete_cookie("access_token")
     response.delete_cookie("expiry")
@@ -275,7 +275,7 @@ class DeleteUserInput(BaseModel):
 
 @router.delete("/me")
 async def delete_user_account(input_data: DeleteUserInput, user: User = Depends(get_current_user)):
-    if not verify_password(input_data.password, user.password):
+    if not await verify_password_async(input_data.password, user.password):
         raise HTTPException(status_code=400, detail="Incorrect password")
     user = await User.objects.filter(id=user.id).get_or_none()
     await UserSession.objects.filter(user=user).delete()
@@ -288,6 +288,7 @@ async def delete_user_account(input_data: DeleteUserInput, user: User = Depends(
         meilisearch.index(settings.meilisearch_index).delete_documents(quizzes_to_delete)
     await Quiz.objects.filter(user_id=user).delete()
     await User.objects.filter(id=user.id).delete()
+    await clear_cache_for_account(user)
     await user.delete()
 
 
@@ -363,7 +364,7 @@ async def list_api_keys(user: User = Depends(get_current_user)):
 
 @router.delete("/api_keys")
 async def delete_api_key(api_key: str, user: User = Depends(get_current_user)):
-    key = await ApiKey.objects.get_or_none(key=api_key)
+    key = await ApiKey.objects.get_or_none(key=api_key, user=user)
     if key is None:
         raise HTTPException(status_code=404, detail="Key not found")
     await redis.delete(f"apikey:{key.key}")

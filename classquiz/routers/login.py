@@ -3,6 +3,7 @@
 #  file, You can obtain one at https://mozilla.org/MPL/2.0/.
 import base64
 import enum
+import hmac
 import os
 import urllib.parse
 import uuid
@@ -11,8 +12,9 @@ import pyotp
 from fastapi import APIRouter, HTTPException, Request, Response
 from pydantic import BaseModel, ValidationError
 
-from classquiz.auth import verify_password
+from classquiz.auth import verify_password_async
 from classquiz.config import redis, settings
+from classquiz.limiter import limiter
 
 from classquiz.db.models import User, FidoCredentials
 from webauthn import (
@@ -98,7 +100,8 @@ def verify_webauthn(data, fidocredentialss: list[FidoCredentials], login_session
 
 
 @router.post("/start")
-async def start_login(data: StartLoginInput):
+@limiter.limit("10/minute")
+async def start_login(request: Request, data: StartLoginInput):
     user = (
         await User.objects.prefetch_related("fidocredentialss")
         .filter((User.email == data.email) | (User.username == data.email))
@@ -149,7 +152,8 @@ class StepInput(BaseModel):
 
 
 @router.post("/step/{step_id}")
-async def step_1(session_id: str, data: StepInput, request: Request, response: Response, step_id: int):
+@limiter.limit("10/minute")
+async def step_1(request: Request, session_id: str, data: StepInput, response: Response, step_id: int):
     if step_id < 0 or step_id > 2:
         raise HTTPException(status_code=401)
     redis_res = await redis.get(f"login_session:{session_id}")
@@ -169,10 +173,18 @@ async def step_1(session_id: str, data: StepInput, request: Request, response: R
         print("unknown step")
         raise HTTPException(401)
     user = await User.objects.prefetch_related("fidocredentialss").get_or_none(id=uuid.UUID(login_session.user_id))
+
+    async def finish_login():
+        # The session is single-use: once a login completes, the token must
+        # not still work for another request (e.g. a second TOTP/backup-code
+        # guess within its 10-minute TTL).
+        await redis.delete(f"login_session:{session_id}")
+        return await log_user_in(user, request, response)
+
     if data.auth_type == StartLoginResponseTypes.PASSWORD:
-        if verify_password(data.data, user.password):
+        if await verify_password_async(data.data, user.password):
             if len(login_session.step_2) == 0 or (step_id == 2 and login_session.step1_success is True):
-                return await log_user_in(user, request, response)
+                return await finish_login()
             else:
                 login_session.step1_success = True
                 await redis.set(f"login_session:{session_id}", login_session.json(), ex=600)
@@ -184,7 +196,7 @@ async def step_1(session_id: str, data: StepInput, request: Request, response: R
         res = verify_webauthn(data=data.data, fidocredentialss=user.fidocredentialss, login_session=login_session)
         if res is True:
             if len(login_session.step_2) == 0 or (step_id == 2 and login_session.step1_success is True):
-                return await log_user_in(user, request, response)
+                return await finish_login()
             else:
                 login_session.step1_success = True
                 await redis.set(f"login_session:{session_id}", login_session.json(), ex=600)
@@ -192,10 +204,10 @@ async def step_1(session_id: str, data: StepInput, request: Request, response: R
         else:
             raise HTTPException(401, detail="webauthn failed")
     elif data.auth_type == StartLoginResponseTypes.BACKUP:
-        if user.backup_code == data.data:
+        if isinstance(data.data, str) and hmac.compare_digest(user.backup_code, data.data):
             user.backup_code = os.urandom(32).hex()
             await user.update()
-            return await log_user_in(user, request, response)
+            return await finish_login()
         else:
             print("Wrong Backup-Code")
             raise HTTPException(status_code=401)
@@ -203,8 +215,15 @@ async def step_1(session_id: str, data: StepInput, request: Request, response: R
         if step_id == 1 and user.require_password:
             print("TOTP Cant be step 1")
             raise HTTPException(401)
+        # When TOTP is the second factor (require_password), step 1 (the
+        # password/passkey check) must have actually succeeded first -
+        # otherwise this is a straight 2FA bypass: anyone who can reach this
+        # endpoint and guess/brute-force a 6-digit code logs in with no
+        # password at all.
+        if step_id == 2 and user.require_password and login_session.step1_success is not True:
+            raise HTTPException(401)
         totp = pyotp.TOTP(user.totp_secret)
         if totp.verify(data.data):
-            return await log_user_in(user, request, response)
+            return await finish_login()
         else:
             raise HTTPException(401, detail="totp wrong")

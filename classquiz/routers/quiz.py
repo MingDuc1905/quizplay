@@ -21,7 +21,6 @@ from classquiz.auth import get_current_user
 from classquiz.config import redis, settings, storage, meilisearch
 from classquiz.db.models import Quiz, QuizInput, User, PlayGame, GameInLobby, QuizQuestion
 from classquiz.kahoot_importer.import_quiz import import_quiz
-import html
 import urllib.parse
 
 settings = settings()
@@ -33,8 +32,8 @@ router = APIRouter()
 async def create_quiz_lol(quiz_input: QuizInput, user: User = Depends(get_current_user)):
     imgur_regex = r"^https://i\.imgur\.com\/.{7}.(jpg|png|gif)$"
     server_regex = rf"^{re.escape(settings.root_address)}/api/v1/storage/download/.{36}--.{36}$"
-    quiz_input.title = html.unescape(bleach.clean(quiz_input.title, tags=[], strip=True))
-    quiz_input.description = html.unescape(bleach.clean(quiz_input.description, tags=[], strip=True))
+    quiz_input.title = bleach.clean(quiz_input.title, tags=[], strip=True)
+    quiz_input.description = bleach.clean(quiz_input.description, tags=[], strip=True)
     for question in quiz_input.questions:
         if question.image == "":
             question.image = None
@@ -92,7 +91,7 @@ async def get_public_quiz(quiz_id: str):
         quiz_id = uuid.UUID(quiz_id)
     except ValueError:
         raise HTTPException(status_code=400, detail="badly formed quiz id")
-    quiz = await Quiz.objects.select_related("user_id").get_or_none(id=quiz_id)
+    quiz = await Quiz.objects.select_related("user_id").get_or_none(id=quiz_id, public=True)
     if quiz is None:
         return JSONResponse(status_code=404, content={"detail": "quiz not found"})
     else:
@@ -242,19 +241,22 @@ async def update_quiz(quiz_id: str, quiz_input: QuizInput, user: User = Depends(
     if quiz is None:
         return JSONResponse(status_code=404, content={"detail": "quiz not found"})
     else:
-        quiz_input.description = html.unescape(bleach.clean(quiz_input.description, tags=[], strip=True))
-        quiz_input.title = html.unescape(bleach.clean(quiz_input.title, tags=[], strip=True))
-        meilisearch.index(settings.meilisearch_index).update_documents([await get_meili_data(quiz)])
-        if quiz.public and not quiz_input.public:
-            meilisearch.index(settings.meilisearch_index).delete_document(str(quiz.id))
-        if not quiz.public and quiz_input.public:
-            meilisearch.index(settings.meilisearch_index).add_documents([await get_meili_data(quiz)])
+        quiz_input.description = bleach.clean(quiz_input.description, tags=[], strip=True)
+        quiz_input.title = bleach.clean(quiz_input.title, tags=[], strip=True)
+        was_public = quiz.public
         quiz.title = quiz_input.title
         quiz.cover_image = quiz_input.cover_image
         quiz.public = quiz_input.public
         quiz.description = quiz_input.description
         quiz.updated_at = datetime.now()
         quiz.questions = quiz_input.dict()["questions"]
+        # Index the quiz's new title/description/questions, not the stale
+        # pre-update copy - this used to push the OLD data to MeiliSearch
+        # every time, so search results lagged the actual quiz by one edit.
+        if was_public and not quiz.public:
+            meilisearch.index(settings.meilisearch_index).delete_document(str(quiz.id))
+        elif quiz.public:
+            meilisearch.index(settings.meilisearch_index).update_documents([await get_meili_data(quiz)])
 
         return await quiz.update()
 

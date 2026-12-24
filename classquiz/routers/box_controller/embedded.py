@@ -71,6 +71,11 @@ async def submit_answer_fn(data_answer: int, game_pin: str, player_id: str, now:
         answer_right = False
     else:
         return
+    is_first_submission = await redis.sadd(
+        f"game_session:{game_pin}:{game.current_question}:answered_users", username
+    )
+    if not is_first_submission:
+        return
     diff = (question_time - now).total_seconds() * 1000
     score = 0
     if answer_right:
@@ -83,12 +88,11 @@ async def submit_answer_fn(data_answer: int, game_pin: str, player_id: str, now:
         time_taken=abs(diff),
         score=score,
     )
-    answers = await redis.get(f"game_session:{game_pin}:{game.current_question}")
-    answers = await set_answer(answers, game_pin=game_pin, data=answer_data, q_index=game.current_question)
+    answers = await set_answer(game_pin=game_pin, data=answer_data, q_index=game.current_question)
     player_count = await redis.scard(f"game_session:{game_pin}:players")
     print(player_count, answers)
     if answers is not None and len(answers.__root__) == player_count:
-        await sio.emit("everyone_answered", {})
+        await sio.emit("everyone_answered", {}, room=game_pin)
 
 
 class WebSocketTypes(enum.Enum):

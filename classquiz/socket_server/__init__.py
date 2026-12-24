@@ -1,6 +1,7 @@
 #  This Source Code Form is subject to the terms of the Mozilla Public
 #  License, v. 2.0. If a copy of the MPL was not distributed with this
 #  file, You can obtain one at https://mozilla.org/MPL/2.0/.
+import asyncio
 import base64
 import hashlib
 import json
@@ -60,18 +61,31 @@ def calculate_score(z: float, t: int) -> int:
     return int(res * 1000)
 
 
-async def set_answer(answers, game_pin: str, q_index: int, data: AnswerData) -> AnswerDataList:
-    if answers is None:
-        answers = AnswerDataList(__root__=[data])
-    else:
-        answers = AnswerDataList.parse_raw(answers)
-        answers.__root__.append(data)
-    await redis.set(
-        f"game_session:{game_pin}:{q_index}",
-        answers.json(),
-        ex=7200,
-    )
-    return answers
+async def set_answer(game_pin: str, q_index: int, data: AnswerData) -> AnswerDataList:
+    # Read-modify-write on a single Redis string: two players submitting at
+    # the same instant could otherwise both read the same list, append their
+    # own answer locally, and overwrite each other - silently dropping one
+    # answer. A short-lived NX lock serializes the read+append+write instead.
+    lock_key = f"game_session:{game_pin}:{q_index}:lock"
+    for _ in range(100):
+        if await redis.set(lock_key, "1", nx=True, ex=5):
+            break
+        await asyncio.sleep(0.05)
+    try:
+        current = await redis.get(f"game_session:{game_pin}:{q_index}")
+        if current is None:
+            answers = AnswerDataList(__root__=[data])
+        else:
+            answers = AnswerDataList.parse_raw(current)
+            answers.__root__.append(data)
+        await redis.set(
+            f"game_session:{game_pin}:{q_index}",
+            answers.json(),
+            ex=7200,
+        )
+        return answers
+    finally:
+        await redis.delete(lock_key)
 
 
 class _JoinGameData(BaseModel):
@@ -201,6 +215,14 @@ async def register_as_admin(sid: str, data: dict):
         return
     game_pin = data.game_pin
     game_id = data.game_id
+    # game_id is a UUID only ever returned (over HTTPS, to the authenticated
+    # host) by POST /quiz/start - checking it here is what stops anyone who
+    # merely knows/guesses the 6-digit game_pin (displayed to every player)
+    # from registering themselves as the host first and hijacking the game.
+    game_record = await redis.get(f"game:{game_pin}")
+    if game_record is None or json.loads(game_record).get("game_id") != game_id:
+        await sio.emit("error", room=sid)
+        return
     if (await redis.get(f"game_session:{game_pin}")) is None:
         await redis.set(
             f"game_session:{game_pin}",
@@ -358,6 +380,23 @@ async def submit_answer(sid: str, data: dict):
         return
     session = await sio.get_session(sid)
     game_data = PlayGame.parse_raw(await redis.get(f"game:{session['game_pin']}"))
+    # Only accept an answer for the question that's actually open right now
+    # - otherwise a player could submit for a question the host already
+    # closed (or one not shown yet) and still have it counted.
+    if not game_data.question_show or int(float(data.question_index)) != game_data.current_question:
+        await sio.emit("error", room=sid)
+        return
+    # SADD is atomic, so this is a safe "first submission wins" check even
+    # if a player's client fires the event twice (double-click, reconnect
+    # retry) at nearly the same time - without it, each submission was
+    # scored and appended independently, letting a player answer the same
+    # question more than once.
+    is_first_submission = await redis.sadd(
+        f"game_session:{session['game_pin']}:{data.question_index}:answered_users", session["username"]
+    )
+    if not is_first_submission:
+        await sio.emit("error", room=sid)
+        return
     answer_right = False
     if game_data.questions[int(float(data.question_index))].type == QuizQuestionType.ABCD:
         for answer in game_data.questions[int(float(data.question_index))].answers:
@@ -430,7 +469,6 @@ async def submit_answer(sid: str, data: dict):
         raise NotImplementedError
     latency = int(float((await sio.get_session(sid))["ping"]))
     time_q_started = datetime.fromisoformat(await redis.get(f"game:{session['game_pin']}:current_time"))
-    answers = await redis.get(f"game_session:{session['game_pin']}:{data.question_index}")
     diff = (time_q_started - now).total_seconds() * 1000  # - timedelta(milliseconds=latency)
 
     # print(abs(diff) - latency, latency, abs(diff))
@@ -449,7 +487,7 @@ async def submit_answer(sid: str, data: dict):
         score=score,
     )
     answers = await set_answer(
-        answers, game_pin=session["game_pin"], data=answer_data, q_index=int(float(data.question_index))
+        game_pin=session["game_pin"], data=answer_data, q_index=int(float(data.question_index))
     )
     player_count = await redis.scard(f"game_session:{session['game_pin']}:players")
     if len(answers.__root__) == player_count:
@@ -461,7 +499,7 @@ async def submit_answer(sid: str, data: dict):
         game_data = PlayGame.parse_raw(await redis.get(f"game:{session['game_pin']}"))
         game_data.question_show = False
         await redis.set(f"game:{session['game_pin']}", game_data.json())
-        await sio.emit("everyone_answered", {})
+        await sio.emit("everyone_answered", {}, room=session["game_pin"])
 
 
 # await redis.set(f"game_data:{session['game_pin']}", json.dumps(data))
@@ -546,6 +584,10 @@ async def register_as_remote(sid: str, data: dict):
         await sio.emit("error", room=sid)
         print(e)
         return
+    game_record = await redis.get(f"game:{data.game_pin}")
+    if game_record is None or json.loads(game_record).get("game_id") != data.game_id:
+        await sio.emit("error", room=sid)
+        return
     await sio.emit(
         "registered_as_admin",
         {"game_id": data.game_id, "game": await redis.get(f"game:{data.game_pin}")},
@@ -573,6 +615,8 @@ async def set_control_visibility(sid: str, data: dict):
         print(e)
         return
     session: dict = await sio.get_session(sid)
+    if not session.get("admin"):
+        return
     await sio.emit("control_visibility", {"visible": data.visible}, room=f"admin:{session['game_pin']}")
 
 
@@ -582,4 +626,4 @@ async def save_quiz(sid: str):
     if not session["admin"]:
         return
     await save_quiz_to_storage(session["game_pin"])
-    await sio.emit("results_saved_successfully")
+    await sio.emit("results_saved_successfully", room=session["game_pin"])

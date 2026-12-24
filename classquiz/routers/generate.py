@@ -1,11 +1,11 @@
 #  This Source Code Form is subject to the terms of the Mozilla Public
 #  License, v. 2.0. If a copy of the MPL was not distributed with this
 #  file, You can obtain one at https://mozilla.org/MPL/2.0/.
-import html
+import asyncio
 import uuid
 
 import bleach
-from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, Form
+from fastapi import APIRouter, Depends, HTTPException, Request, UploadFile, File, Form
 
 from classquiz.ai_generate import (
     extract_text_from_file,
@@ -17,15 +17,17 @@ from classquiz.ai_generate import (
 from classquiz.auth import get_current_user
 from classquiz.config import settings, storage, ALLOWED_TAGS_FOR_QUIZ
 from classquiz.db.models import Quiz, QuizQuestion, User
+from classquiz.limiter import limiter
 
 
 def _clean(text: str) -> str:
-    return html.unescape(bleach.clean(text, tags=ALLOWED_TAGS_FOR_QUIZ, strip=True))
+    return bleach.clean(text, tags=ALLOWED_TAGS_FOR_QUIZ, strip=True)
 
 settings = settings()
 router = APIRouter()
 
 ALLOWED_EXTENSIONS = (".pdf", ".docx", ".pptx")
+MAX_UPLOAD_BYTES = 15_000_000
 
 
 async def _save_image(quiz_id: uuid.UUID, data: bytes) -> str:
@@ -35,7 +37,9 @@ async def _save_image(quiz_id: uuid.UUID, data: bytes) -> str:
 
 
 @router.post("/from-document")
+@limiter.limit("5/hour")
 async def generate_quiz_from_document(
+    request: Request,
     file: UploadFile = File(...),
     title: str = Form(...),
     difficulty: str = Form("university"),
@@ -50,16 +54,20 @@ async def generate_quiz_from_document(
     if question_type != "MIX" and question_type not in ALL_QUESTION_TYPES:
         raise HTTPException(status_code=400, detail="Invalid question_type")
 
-    content = await file.read()
+    content = await file.read(MAX_UPLOAD_BYTES + 1)
+    if len(content) > MAX_UPLOAD_BYTES:
+        raise HTTPException(status_code=400, detail="File too large")
     try:
-        text = extract_text_from_file(file.filename, content)
+        # Parsing a large pdf/docx/pptx is CPU-bound and can take a while;
+        # off the event loop so it doesn't stall every other request.
+        text = await asyncio.to_thread(extract_text_from_file, file.filename, content)
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
 
     if len(text.strip()) < 50:
         raise HTTPException(status_code=400, detail="Could not extract enough text from the file")
 
-    document_images = extract_images_from_file(file.filename, content)
+    document_images = await asyncio.to_thread(extract_images_from_file, file.filename, content)
 
     try:
         raw_questions = await generate_questions(
@@ -68,7 +76,8 @@ async def generate_quiz_from_document(
     except RuntimeError as e:
         raise HTTPException(status_code=500, detail=str(e))
     except Exception as e:
-        raise HTTPException(status_code=502, detail=f"AI generation failed: {e}")
+        print(f"AI generation failed: {e}")
+        raise HTTPException(status_code=502, detail="AI generation failed")
 
     _TEXT_KEYS = ("question", "answer", "left", "right", "word")
 

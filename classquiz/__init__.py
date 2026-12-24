@@ -2,6 +2,7 @@
 #  License, v. 2.0. If a copy of the MPL was not distributed with this
 #  file, You can obtain one at https://mozilla.org/MPL/2.0/.
 import asyncio
+import hmac
 import os
 
 import sentry_sdk
@@ -91,6 +92,9 @@ class SecurityHeadersMiddleware:
                 headers.append((b"x-content-type-options", b"nosniff"))
                 headers.append((b"x-frame-options", b"DENY"))
                 headers.append((b"referrer-policy", b"strict-origin-when-cross-origin"))
+                headers.append((b"permissions-policy", b"geolocation=(), microphone=(), camera=()"))
+                if settings.root_address.startswith("https://"):
+                    headers.append((b"strict-transport-security", b"max-age=63072000; includeSubDomains"))
                 message = {**message, "headers": headers}
             await send(message)
 
@@ -126,7 +130,7 @@ class InternalOnlyMiddleware:
             return
         headers = dict(scope.get("headers", []))
         secret = headers.get(b"x-internal-secret", b"").decode()
-        if secret != settings.internal_proxy_secret:
+        if not hmac.compare_digest(secret, settings.internal_proxy_secret):
             await send({"type": "http.response.start", "status": 403, "headers": [(b"content-type", b"text/plain")]})
             await send({"type": "http.response.body", "body": b"Forbidden"})
             return

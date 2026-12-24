@@ -28,6 +28,10 @@ const proxy = httpProxy.createProxyServer({
 	changeOrigin: true,
 	ws: true,
 	proxyTimeout: 15000,
+	// xfwd adds/extends X-Forwarded-For with this hop's address, so the
+	// backend's rate limiter (classquiz/limiter.py) can key on the real
+	// visitor IP instead of this proxy's own.
+	xfwd: true,
 	headers: INTERNAL_SECRET ? { 'x-internal-secret': INTERNAL_SECRET } : {}
 });
 proxy.on('error', (err, req, res) => {

@@ -2,6 +2,7 @@
 #  License, v. 2.0. If a copy of the MPL was not distributed with this
 #  file, You can obtain one at https://mozilla.org/MPL/2.0/.
 """Generate quiz questions of every supported type from an uploaded document, using Gemini."""
+import asyncio
 import io
 import json
 import re
@@ -168,7 +169,10 @@ async def generate_questions(
     genai.configure(api_key=settings.gemini_api_key)
     model = genai.GenerativeModel("gemini-3.5-flash")
     prompt = build_prompt(text, difficulty, question_count, question_type, has_document_images)
-    response = model.generate_content(prompt)
+    # google.generativeai's client is sync and this call alone can take
+    # 5-30s; on this app's single worker, calling it directly here would
+    # freeze every other HTTP/Socket.IO request for that whole time.
+    response = await asyncio.to_thread(model.generate_content, prompt)
     questions = _extract_json_array(response.text)
     for q in questions:
         q.setdefault("time", "20")

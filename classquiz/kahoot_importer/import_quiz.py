@@ -2,7 +2,6 @@
 #  License, v. 2.0. If a copy of the MPL was not distributed with this
 #  file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-import html
 import json
 import uuid
 from datetime import datetime
@@ -49,12 +48,12 @@ async def import_quiz(quiz_id: str, user: User) -> Quiz | str:
             image = f"{settings.root_address}/api/v1/storage/download/{image_name}"
         for a in q.choices:
             answers.append(
-                (ABCDQuizAnswer(right=a.correct, answer=html.unescape(bleach.clean(a.answer, tags=[], strip=True))))
+                (ABCDQuizAnswer(right=a.correct, answer=bleach.clean(a.answer, tags=[], strip=True)))
             )
 
         quiz_questions.append(
             QuizQuestion(
-                question=html.unescape(bleach.clean(q.question, tags=ALLOWED_TAGS_FOR_QUIZ, strip=True)),
+                question=bleach.clean(q.question, tags=ALLOWED_TAGS_FOR_QUIZ, strip=True),
                 answers=answers,
                 time=str(q.time / 1000),
                 image=image,
@@ -69,8 +68,8 @@ async def import_quiz(quiz_id: str, user: User) -> Quiz | str:
     quiz_data = Quiz(
         id=quiz_id,
         public=True,
-        title=html.unescape(bleach.clean(quiz.kahoot.title, tags=ALLOWED_TAGS_FOR_QUIZ, strip=True)),
-        description=html.unescape(bleach.clean(quiz.kahoot.description, tags=ALLOWED_TAGS_FOR_QUIZ, strip=True)),
+        title=bleach.clean(quiz.kahoot.title, tags=ALLOWED_TAGS_FOR_QUIZ, strip=True),
+        description=bleach.clean(quiz.kahoot.description, tags=ALLOWED_TAGS_FOR_QUIZ, strip=True),
         created_at=datetime.now(),
         updated_at=datetime.now(),
         user_id=user.id,

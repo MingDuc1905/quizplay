@@ -1,6 +1,7 @@
 #  This Source Code Form is subject to the terms of the Mozilla Public
 #  License, v. 2.0. If a copy of the MPL was not distributed with this
 #  file, You can obtain one at https://mozilla.org/MPL/2.0/.
+import asyncio
 import uuid
 from datetime import timedelta
 from typing import Dict
@@ -63,6 +64,10 @@ class OAuth2PasswordBearerWithCookie(OAuth2):
 
 
 oauth2_scheme = OAuth2PasswordBearerWithCookie(tokenUrl="/api/v1/users/token/cookie")
+# get_current_user_optional must not 401 when there's no token (that's the
+# whole point of "optional") - auto_error=False, as opposed to the shared
+# oauth2_scheme instance above, which get_current_user still needs to 401.
+oauth2_scheme_optional = OAuth2PasswordBearerWithCookie(tokenUrl="/api/v1/users/token/cookie", auto_error=False)
 
 
 def verify_password(plain_password: str, hashed_password: str) -> bool:
@@ -71,6 +76,18 @@ def verify_password(plain_password: str, hashed_password: str) -> bool:
 
 def get_password_hash(password: str) -> str:
     return pwd_context.hash(password)
+
+
+async def verify_password_async(plain_password: str, hashed_password: str) -> bool:
+    # argon2 hashing/verification is deliberately CPU-expensive (that's what
+    # makes it slow to brute-force) - calling it directly in an async route
+    # blocks this app's single worker for that whole time. Off-thread here
+    # so one login doesn't stall every other request.
+    return await asyncio.to_thread(pwd_context.verify, plain_password, hashed_password)
+
+
+async def get_password_hash_async(password: str) -> str:
+    return await asyncio.to_thread(pwd_context.hash, password)
 
 
 async def get_user_from_mail(email: str) -> Union[User, None]:
@@ -89,7 +106,7 @@ async def authenticate_user(email: str, password: str) -> Union[User, bool]:
     user = await get_user_from_mail(email)
     if not user:
         return False
-    if not verify_password(password, user.password):
+    if not await verify_password_async(password, user.password):
         return False
     return user
 
@@ -136,7 +153,9 @@ async def get_admin_user(token: str = Depends(oauth2_scheme)) -> User:
         raise credentials_exception
 
 
-async def get_current_user_optional(token: str = Depends(oauth2_scheme)) -> User | None:
+async def get_current_user_optional(token: str = Depends(oauth2_scheme_optional)) -> User | None:
+    if token is None:
+        return None
     try:
         payload = jwt.decode(token, settings.secret_key, algorithms=[ALGORITHM])
         email: str = payload.get("sub")

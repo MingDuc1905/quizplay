@@ -98,7 +98,7 @@ class TestGenerateFromDocument:
 
         resp = test_client.post(
             "/api/v1/generate/from-document",
-            files={"file": ("notes.docx", doc_bytes, "application/octet-stream")},
+            files={"files": ("notes.docx", doc_bytes, "application/octet-stream")},
             data={"title": "Generated Quiz", "difficulty": "university", "question_count": "2"},
             cookies={"access_token": token},
         )
@@ -109,11 +109,34 @@ class TestGenerateFromDocument:
         assert "quiz_id" in body
         mock_generate.assert_awaited_once()
 
+    @patch("classquiz.routers.generate.generate_questions", new_callable=AsyncMock)
+    def test_generate_quiz_multiple_files(self, mock_generate, test_client):  # noqa: F811
+        mock_generate.return_value = FAKE_QUESTIONS
+        token = self._login(test_client)
+        doc_bytes_1 = _make_docx_bytes("Photosynthesis converts light into chemical energy.")
+        doc_bytes_2 = _make_docx_bytes("Mitochondria are the powerhouse of the cell.")
+
+        resp = test_client.post(
+            "/api/v1/generate/from-document",
+            files=[
+                ("files", ("notes1.docx", doc_bytes_1, "application/octet-stream")),
+                ("files", ("notes2.docx", doc_bytes_2, "application/octet-stream")),
+            ],
+            data={"title": "Multi-file Quiz", "difficulty": "university", "question_count": "2"},
+            cookies={"access_token": token},
+        )
+
+        assert resp.status_code == 200
+        body = resp.json()
+        assert body["question_count"] == 2
+        prompt_text = mock_generate.await_args.args[0]
+        assert "notes1.docx" in prompt_text and "notes2.docx" in prompt_text
+
     def test_rejects_unsupported_file_type(self, test_client):  # noqa: F811
         token = self._login(test_client)
         resp = test_client.post(
             "/api/v1/generate/from-document",
-            files={"file": ("notes.txt", b"hello", "text/plain")},
+            files={"files": ("notes.txt", b"hello", "text/plain")},
             data={"title": "Bad file"},
             cookies={"access_token": token},
         )
@@ -124,7 +147,7 @@ class TestGenerateFromDocument:
         doc_bytes = _make_docx_bytes("Some study material.")
         resp = test_client.post(
             "/api/v1/generate/from-document",
-            files={"file": ("notes.docx", doc_bytes, "application/octet-stream")},
+            files={"files": ("notes.docx", doc_bytes, "application/octet-stream")},
             data={"title": "Bad type", "question_type": "NOT_A_TYPE"},
             cookies={"access_token": token},
         )
@@ -134,7 +157,7 @@ class TestGenerateFromDocument:
         doc_bytes = _make_docx_bytes("Some study material.")
         resp = test_client.post(
             "/api/v1/generate/from-document",
-            files={"file": ("notes.docx", doc_bytes, "application/octet-stream")},
+            files={"files": ("notes.docx", doc_bytes, "application/octet-stream")},
             data={"title": "No auth"},
         )
         assert resp.status_code in (400, 401, 403)

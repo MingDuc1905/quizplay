@@ -34,6 +34,8 @@ router = APIRouter()
 
 ALLOWED_EXTENSIONS = (".pdf", ".docx", ".pptx")
 MAX_UPLOAD_BYTES = 15_000_000
+MAX_FILES = 5
+MAX_TOTAL_UPLOAD_BYTES = 40_000_000
 
 
 async def _save_image(quiz_id: uuid.UUID, data: bytes) -> str:
@@ -117,7 +119,7 @@ def _resolve_ai_credentials(user: User, provider_override: str | None, model_ove
 @limiter.limit("5/hour")
 async def generate_quiz_from_document(
     request: Request,
-    file: UploadFile = File(...),
+    files: list[UploadFile] = File(...),
     title: str = Form(...),
     difficulty: str = Form("university"),
     question_count: int = Form(10),
@@ -126,28 +128,41 @@ async def generate_quiz_from_document(
     model: str | None = Form(None),
     user: User = Depends(get_current_user),
 ):
-    if not file.filename.lower().endswith(ALLOWED_EXTENSIONS):
-        raise HTTPException(status_code=400, detail="Only .pdf, .docx and .pptx files are supported")
+    if len(files) > MAX_FILES:
+        raise HTTPException(status_code=400, detail=f"At most {MAX_FILES} files at once")
+    for f in files:
+        if not f.filename.lower().endswith(ALLOWED_EXTENSIONS):
+            raise HTTPException(status_code=400, detail="Only .pdf, .docx and .pptx files are supported")
     if question_count < 1 or question_count > 30:
         raise HTTPException(status_code=400, detail="question_count must be between 1 and 30")
     if question_type != "MIX" and question_type not in ALL_QUESTION_TYPES:
         raise HTTPException(status_code=400, detail="Invalid question_type")
     resolved_provider, api_key, resolved_model, is_shared_key = _resolve_ai_credentials(user, provider, model)
 
-    content = await file.read(MAX_UPLOAD_BYTES + 1)
-    if len(content) > MAX_UPLOAD_BYTES:
-        raise HTTPException(status_code=400, detail="File too large")
-    try:
-        # Parsing a large pdf/docx/pptx is CPU-bound and can take a while;
-        # off the event loop so it doesn't stall every other request.
-        text = await asyncio.to_thread(extract_text_from_file, file.filename, content)
-    except ValueError as e:
-        raise HTTPException(status_code=400, detail=str(e))
+    text_parts: list[str] = []
+    document_images: list[bytes] = []
+    total_bytes = 0
+    for f in files:
+        content = await f.read(MAX_UPLOAD_BYTES + 1)
+        if len(content) > MAX_UPLOAD_BYTES:
+            raise HTTPException(status_code=400, detail=f"{f.filename} is too large")
+        total_bytes += len(content)
+        if total_bytes > MAX_TOTAL_UPLOAD_BYTES:
+            raise HTTPException(status_code=400, detail="Combined file size is too large")
+        try:
+            # Parsing a large pdf/docx/pptx is CPU-bound and can take a
+            # while; off the event loop so it doesn't stall every other
+            # request.
+            file_text = await asyncio.to_thread(extract_text_from_file, f.filename, content)
+        except ValueError as e:
+            raise HTTPException(status_code=400, detail=f"{f.filename}: {e}")
+        if file_text.strip():
+            text_parts.append(f"--- {f.filename} ---\n{file_text}")
+        document_images.extend(await asyncio.to_thread(extract_images_from_file, f.filename, content))
 
+    text = "\n\n".join(text_parts)
     if len(text.strip()) < 50:
-        raise HTTPException(status_code=400, detail="Could not extract enough text from the file")
-
-    document_images = await asyncio.to_thread(extract_images_from_file, file.filename, content)
+        raise HTTPException(status_code=400, detail="Could not extract enough text from the file(s)")
 
     try:
         raw_questions = await generate_questions(
@@ -210,7 +225,9 @@ async def generate_quiz_from_document(
         id=quiz_id,
         public=False,
         title=_clean(title),
-        description=_clean(f"Auto-generated from {file.filename} ({difficulty} difficulty)"),
+        description=_clean(
+            f"Auto-generated from {', '.join(f.filename for f in files)} ({difficulty} difficulty)"
+        ),
         questions=[q.dict() for q in questions],
         user_id=user.id,
     )

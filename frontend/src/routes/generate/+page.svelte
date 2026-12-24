@@ -90,7 +90,9 @@
 		}
 		is_loading = true;
 		const formdata = new FormData();
-		formdata.append('file', file_input[0]);
+		for (const f of file_input) {
+			formdata.append('files', f);
+		}
 		formdata.append('title', title);
 		formdata.append('difficulty', difficulty);
 		formdata.append('question_count', String(question_count));
@@ -128,8 +130,8 @@
 	<div class="w-full max-w-xl bg-white dark:bg-gray-700 rounded-lg shadow-lg p-8">
 		<h1 class="text-3xl font-bold text-center mb-2">Generate a quiz from a document</h1>
 		<p class="text-center text-gray-500 mb-8">
-			Upload a PDF, Word or PowerPoint file and QuizPlay's AI will create a quiz for you.
-			Pick one game type, or let it mix all of them.
+			Upload one or more PDF, Word or PowerPoint files and QuizPlay's AI will create a quiz from
+			all of them combined. Pick one game type, or let it mix all of them.
 		</p>
 
 		{#if is_loading}
@@ -205,10 +207,13 @@
 				</div>
 
 				<div>
-					<label class="block mb-1 font-medium" for="file">Document (.pdf, .docx, .pptx)</label>
+					<label class="block mb-1 font-medium" for="file"
+						>Document(s) (.pdf, .docx, .pptx) <span class="text-gray-500">(up to 5)</span></label
+					>
 					<input
 						id="file"
 						type="file"
+						multiple
 						accept=".pdf,.docx,.pptx"
 						bind:files={file_input}
 						class="w-full p-2 rounded-lg border border-gray-400 bg-transparent"

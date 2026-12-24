@@ -1,7 +1,7 @@
 {
     "_meta": {
         "hash": {
-            "sha256": "5a2eb0aca646881d82b67cb5f00fa91db48fb4ffe4ee398f60167511a9cff8c8"
+            "sha256": "9cd082d38032ad4b0dfb552a64a47a7d1dc2bf0172e9036ff7d83eab4fcaddea"
         },
         "pipfile-spec": 6,
         "requires": {
@@ -2603,12 +2603,11 @@
         },
         "sentry-sdk": {
             "hashes": [
-                "sha256:9fb72ef170a4f59c82e7f4ff01232beefc0160c1cd0eca713c4dac4e0d2a0687",
-                "sha256:f1c58b825e0399a75b79b624011ad68df74569c4da6b7095d938d5b04639668b"
+                "sha256:273fe05adf052b40fd19f6d4b9a5556316807246bd817e5e3482930730726bb0",
+                "sha256:72c00322217d813cf493fe76590b23a757e063ff62fec59299f4af7201dd4448"
             ],
             "index": "pypi",
-            "markers": "python_version >= '3.7'",
-            "version": "==3.1.0"
+            "version": "==1.14.0"
         },
         "simple-websocket": {
             "hashes": [
@@ -3639,7 +3638,6 @@
                 "sha256:246c24d2a5fc743a942cec4408853640e56a05ba58d46e5b213a1d4b738a2464"
             ],
             "index": "pypi",
-            "markers": "python_version >= '3.4'",
             "version": "==0.6.1"
         },
         "pytest-order": {

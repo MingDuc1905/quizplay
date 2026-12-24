@@ -20,7 +20,7 @@ gunicorn = { version = "*"}
 qrcode = "*"
 jinja2 = "*"
 argon2-cffi = "*"
-sentry-sdk = "*"
+sentry-sdk = "==1.14.0"
 aiofiles = "*"
 meilisearch = "==0.23.0"
 bleach = "*"

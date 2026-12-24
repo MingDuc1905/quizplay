@@ -1,0 +1,276 @@
+{
+    "index_page": {
+        "slogan": "Nền tảng trắc nghiệm mã nguồn mở!",
+        "meta": {
+            "description": "QuizPlay là ứng dụng trắc nghiệm giống Kahoot! dành cho học sinh, mã nguồn mở và miễn phí",
+            "title": "Trang chủ"
+        },
+        "features_description": {
+            "1": "QuizPlay là nền tảng trắc nghiệm cho phép bạn tạo và quản lý các bộ câu hỏi.",
+            "2": "Tính năng chính là nhập đề từ Kahoot! để nhập bộ câu hỏi từ Kahoot!.",
+            "3": "Trình soạn thảo và chức năng xuất kết quả ra file Excel là điểm nổi bật của phần mềm."
+        },
+        "stats": "Hiện đã có {{user_count}} người dùng và {{quiz_count}} bộ câu hỏi trên QuizPlay.",
+        "see_what_true_and_false": "Xem câu nào đúng, câu nào sai",
+        "see_how_many_true_and_false": "Xem có bao nhiêu câu đúng/sai",
+        "create_or_import": "Tạo hoặc Nhập",
+        "see_all_quizzes": "Xem tất cả bộ câu hỏi của bạn",
+        "teachers_site": "Trang giáo viên",
+        "students_site": "Trang học sinh",
+        "no_tracking": "Không theo dõi",
+        "self_hostable": "Tự lưu trữ được",
+        "german_server": "Máy chủ Đức",
+        "user_friendly": "Thân thiện người dùng",
+        "completely_free": "Hoàn toàn miễn phí",
+        "quiz_results_downloadable": "Tải được kết quả trắc nghiệm",
+        "multilingual": "Đa ngôn ngữ",
+        "dark_mode": "Chế độ tối",
+        "get_a_quiz": "1. Lấy một bộ câu hỏi",
+        "create_a_quiz_from_scratch": "Tạo bộ câu hỏi từ đầu với trình soạn thảo, có thể thêm hình ảnh và nhiều hơn nữa",
+        "find_or_explore": "Tìm (hoặc khám phá) bộ câu hỏi do người khác tạo hoặc nhập",
+        "import_quiz_from_kahoot_and_edit": "Nhập bộ câu hỏi từ Kahoot! và chỉnh sửa trong QuizPlay",
+        "play_quiz": "2. Chơi bộ câu hỏi",
+        "select_answer": "Chọn đáp án",
+        "choose_answer_wisely": "Chọn đáp án thật cẩn thận",
+        "view_results": "Xem kết quả",
+        "check_if_chosen_wisely": "Kiểm tra xem bạn đã chọn đúng chưa",
+        "list_winners": "Danh sách người chiến thắng",
+        "get_ranking_and_winners": "Xem bảng xếp hạng và người chiến thắng",
+        "why_classquiz": "Vì sao chọn QuizPlay?",
+        "no_tracking_content": "Kahoot! theo dõi bạn và gửi thông tin đó cho bên thứ ba, nhưng QuizPlay thì không.",
+        "self_hostable_content": "QuizPlay dễ dàng tự lưu trữ, nên dữ liệu hoàn toàn nằm trong tầm kiểm soát của bạn!",
+        "user_friendly_content": "QuizPlay hướng tới sự đơn giản, để ai cũng có thể sử dụng được.",
+        "completely_free_content": "QuizPlay hoàn toàn miễn phí (với người dùng), không có gói trả phí hay chuyển hướng nâng cấp phiền toái. Rất hoan nghênh đóng góp ủng hộ.",
+        "quiz_results_downloadable_content": "Kết quả trắc nghiệm có thể dễ dàng xuất ra file Excel.",
+        "multilingual_content": "QuizPlay có sẵn bằng tiếng Anh, tiếng Việt và nhiều ngôn ngữ khác.",
+        "dark_mode_content": "Một trong những tính năng quan trọng nhất mà một trang web cần có!",
+        "german_server_content": "Máy chủ của QuizPlay đặt tại Đức, lưu trữ bởi netcup.",
+        "download_quizzes": "Tải bộ câu hỏi",
+        "download_quizzes_content": "Bộ câu hỏi có thể tải về dưới dạng một file và nhập lại bất cứ lúc nào. Nhờ đó bạn có thể chuyển bộ câu hỏi sang các máy chủ QuizPlay khác.",
+        "community_driven": "Do cộng đồng xây dựng",
+        "community_driven_content": "QuizPlay dựa vào cộng đồng để duy trì, thử nghiệm ý tưởng, đề xuất tính năng, dịch thuật và nhiều hơn nữa! Bạn cũng có thể là một phần của cộng đồng QuizPlay!"
+    },
+    "overview_page": {
+        "created_at": "Tạo lúc",
+        "question_count": "Số câu hỏi",
+        "no_quizzes": "Bấm nút \"Tạo\", hoặc nhập bộ câu hỏi từ Kahoot! để bắt đầu."
+    },
+    "edit_page": {
+        "success_update_title": "Đã cập nhật bộ câu hỏi.",
+        "success_update_body": "Không ai ngờ tới cuộc thẩm vấn này cả."
+    },
+    "create_page": {
+        "success": {
+            "title": "Đã tạo bộ câu hỏi.",
+            "body": "Bắt đầu trò chơi thôi."
+        }
+    },
+    "register_page": {
+        "greeting": "Rất vui được gặp bạn!",
+        "create_account": "Tạo tài khoản",
+        "forgot_password?": "Quên mật khẩu?",
+        "already_have_account?": "Đã có tài khoản?"
+    },
+    "login_page": {
+        "welcome_back": "Chào mừng trở lại.",
+        "login_or_create_account": "Đăng nhập hoặc tạo tài khoản",
+        "already_have_account": "Chưa có tài khoản?",
+        "email_or_username": "Email hoặc tên đăng nhập",
+        "modal": {
+            "success": {
+                "success_check_mail": "Đã đăng nhập. Kiểm tra hộp thư của bạn.",
+                "success": "Đã đăng nhập.",
+                "description": {
+                    "success_check_mail": "Vui lòng kiểm tra email để tìm liên kết đăng nhập.",
+                    "success": "Đã đăng nhập."
+                }
+            },
+            "error": {
+                "wrong_creds": "Sai email hoặc mật khẩu.",
+                "unexpected": "Lỗi không mong muốn!",
+                "description": {
+                    "wrong_creds": "Vui lòng kiểm tra lại mật khẩu và email.",
+                    "unexpected": "Đã xảy ra lỗi không xác định!"
+                }
+            }
+        },
+        "use_backup_code": "Dùng mã dự phòng"
+    },
+    "words": {
+        "question": "Câu hỏi",
+        "answer": "Đáp án",
+        "stats": "Thống kê",
+        "features": "Tính năng",
+        "login": "Đăng nhập",
+        "email": "Địa chỉ email",
+        "username": "Tên đăng nhập",
+        "password": "Mật khẩu",
+        "play": "Chơi",
+        "edit": "Sửa",
+        "delete": "Xóa",
+        "public": "Công khai",
+        "start": "Bắt đầu",
+        "create": "Tạo",
+        "import": "Nhập",
+        "logout": "Đăng xuất",
+        "title": "Tiêu đề",
+        "url": "URL",
+        "submit": "Gửi",
+        "connect": "Kết nối",
+        "pin": "Mã PIN",
+        "kick": "Đuổi",
+        "register": "Đăng ký",
+        "docs": "Tài liệu",
+        "close": "Đóng",
+        "save": "Lưu",
+        "description": "Mô tả",
+        "image": "Hình ảnh",
+        "settings": "Cài đặt",
+        "repeat_password": "Nhập lại mật khẩu",
+        "overview": "Tổng quan",
+        "report": "Báo cáo",
+        "explore": "Khám phá",
+        "search": "Tìm kiếm",
+        "screenshot": "Ảnh chụp màn hình",
+        "screenshot_plural": "Ảnh chụp màn hình",
+        "browser": "Trình duyệt",
+        "view": "Xem",
+        "correct": "Đúng",
+        "result": "Kết quả",
+        "result_plural": "Kết quả",
+        "count": "Số lượng",
+        "range": "Khoảng số",
+        "multiple_choice": "Trắc nghiệm",
+        "private": "Riêng tư",
+        "dashboard": "Bảng điều khiển",
+        "question_plural": "Câu hỏi",
+        "game_pin": "Mã PIN trò chơi",
+        "other": "khác",
+        "other_plural": "khác",
+        "donating": "ủng hộ",
+        "find": "Tìm",
+        "practice": "Luyện tập",
+        "error": "Lỗi",
+        "voting": "Bình chọn",
+        "download": "Tải xuống",
+        "continue": "Tiếp tục",
+        "backup_code": "Mã dự phòng",
+        "totp": "Totp",
+        "text": "Văn bản",
+        "order": "sắp xếp",
+        "results": "Kết quả",
+        "note": "Ghi chú",
+        "player_plural": "Người chơi",
+        "score": "Điểm"
+    },
+    "editor": {
+        "time_in_seconds": "Thời gian (giây)",
+        "right_or_true?": "Đúng?",
+        "add_new_answer": "Thêm đáp án mới",
+        "add_new_question": "Thêm câu hỏi mới",
+        "delete_question": "Xóa câu hỏi",
+        "delete_answer": "Xóa đáp án",
+        "not_all_links_imgur_links": "Không phải tất cả liên kết đều là liên kết Imgur!"
+    },
+    "import_page": {
+        "need_help": "Cần trợ giúp?",
+        "visit_docs": "Xem tài liệu hướng dẫn",
+        "a_kahoot_quiz": "Một bộ câu hỏi Kahoot!",
+        "url_should_look_like_this": "URL phải có dạng: https://create.kahoot.it/details/...",
+        "side_import_kahoot": "Trang này cho phép bạn nhập bộ câu hỏi từ Kahoot!.",
+        "classquiz_quiz": "Một bộ câu hỏi QuizPlay",
+        "upload_file_ending": "Tải lên file có đuôi .cqa",
+        "this_side_classquiz": "Trang này cho phép bạn nhập bộ câu hỏi đã xuất từ QuizPlay."
+    },
+    "admin_page": {
+        "already_registered_as_admin": "Đã có một quản trị viên đăng ký cho trò chơi này.",
+        "start_game": "Bắt đầu trò chơi",
+        "time_left": "Thời gian còn lại",
+        "get_results": "Lấy kết quả",
+        "get_results_and_stop_time": "Lấy kết quả và dừng thời gian",
+        "get_final_results": "Lấy kết quả cuối cùng",
+        "export_results": "Xuất kết quả",
+        "show_next_question": "Hiện câu hỏi tiếp theo",
+        "start_by_showing_first_question": "Bắt đầu bằng cách hiện câu hỏi đầu tiên.",
+        "no_answers": "Không có đáp án!",
+        "stop_time": "Dừng thời gian",
+        "save_results": "Lưu kết quả"
+    },
+    "password_reset_page": {
+        "reset_password": "Đặt lại mật khẩu"
+    },
+    "settings_page": {
+        "old_password": "Mật khẩu cũ",
+        "new_password": "Mật khẩu mới",
+        "repeat_password": "Nhập lại mật khẩu",
+        "change_password_submit": "Đổi mật khẩu!",
+        "last_seen": "Lần cuối hoạt động",
+        "check_location": "Kiểm tra vị trí",
+        "delete_this_session": "Xóa phiên này",
+        "this_session?": "Phiên này?"
+    },
+    "explore_page": {
+        "made_by": "Tạo bởi",
+        "imported_by": "Nhập bởi"
+    },
+    "search_page": {
+        "at_least_3_characters": "Nhập ít nhất 3 ký tự...",
+        "nothing_here": "Không có gì ở đây cả..."
+    },
+    "play_page": {
+        "end_sentence": "Xong rồi! Đó là toàn bộ bộ câu hỏi.",
+        "1st_place": "Hạng 1",
+        "2nd_place": "Hạng 2",
+        "3rd place": "Hạng 3",
+        "with_out_of": "với {{correct_questions}} trên {{total_question_count}} câu"
+    },
+    "editor_page": {
+        "add_an_answer": "Thêm đáp án",
+        "right_click_to_delete": "Nhấp chuột phải vào đáp án để xóa!"
+    },
+    "dashboard": {
+        "search_for_own_quizzes": "Tìm bộ câu hỏi của bạn"
+    },
+    "footer": {
+        "self_ads": "Được tạo với ❤️ bởi {{mawoka_link}} và sự giúp đỡ của {{others_link}}.",
+        "more_details_here": "Xem chi tiết tại đây",
+        "donate": "Nếu thấy hữu ích, hãy cân nhắc {{donate_link}}."
+    },
+    "error_page": {
+        "404_text": "Trang bạn đang tìm không còn tồn tại hoặc chưa từng tồn tại. Ai mà biết được?",
+        "unknown_error_text": "Lỗi này không nên xảy ra. Có lẽ là lỗi của mình, không phải của bạn, nhưng biết đâu bạn có sức mạnh phép thuật để phá hỏng mọi thứ..."
+    },
+    "uploader": {
+        "add_image": "Thêm hình ảnh"
+    },
+    "avatar_settings": {
+        "skin_color": "Màu da",
+        "top_type": "Kiểu tóc",
+        "hair_color": "Màu tóc",
+        "facial_hair_type": "Râu",
+        "facial_hair_color": "Màu râu",
+        "mouth_type": "Miệng",
+        "eyebrow_type": "Lông mày",
+        "accessories_type": "Kính",
+        "hat_color": "Màu mũ",
+        "clothe_type": "Quần áo",
+        "clothe_color": "Màu quần áo",
+        "clothe_graphic_type": "Họa tiết",
+        "thats_you": "Đây chính là bạn!",
+        "start_over": "Làm lại từ đầu"
+    },
+    "results_page": {
+        "no_results_so_far": "Chưa có kết quả nào được lưu...",
+        "quiz_title": "Tên bộ câu hỏi",
+        "date_played": "Ngày chơi",
+        "player_count": "Số người chơi"
+    },
+    "result_page": {
+        "player_name": "Tên người chơi",
+        "custom_field": "Trường tùy chỉnh",
+        "average_score": "Điểm trung bình: {{average_score}}",
+        "correct_answer": "{{count}} câu đúng",
+        "correct_answer_plural": "{{count}} câu đúng",
+        "time_taken": "Thời gian làm bài"
+    }
+}

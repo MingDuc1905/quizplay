@@ -1,0 +1,13 @@
+__pycache__/
+.idea/
+node_modules/
+.svelte-kit/
+.env*
+*.db
+*.rdb
+survey.json
+.coverage
+venv/
+storage_data/
+data.ms/
+build/

@@ -1,0 +1,234 @@
+{
+    "index_page": {
+        "slogan": "Açık kaynak quiz platformu!",
+        "features_description": {
+            "1": "QuizPlay quiz oluşturmanıza ve yönetmenize olanak sağlayan bir quiz platformudur.",
+            "2": "Ana özelliği Kahoot! quizlerinden quizleri içe aktarmanıza olanak tanıyan bir Kahoot!-içe aktarma fonksiyonudur.",
+            "3": "Editör ve quiz sonuçlarını Excel dosyaları olarak dışa aktarma fonksiyonu, bu yazılımın önemli özellikleridir."
+        },
+        "meta": {
+            "description": "QuizPlay, açık kaynak ve kullanması ücretsiz olan, öğrenciler için Kahoot!'a benzer bir quiz uygulamasıdır",
+            "title": "Ana Sayfa"
+        },
+        "stats": "QuizPlay'de halihazırda {{user_count}} kullanıcı ve {{quiz_count}} quiz vardır.",
+        "create_or_import": "Oluştur veya İçe Aktar",
+        "see_all_quizzes": "Tüm quizlerinizi görün",
+        "teachers_site": "Öğretmen sitesi",
+        "students_site": "Öğrenci sitesi",
+        "see_what_true_and_false": "Neyin doğru veya yanlış olduğunu gör",
+        "see_how_many_true_and_false": "Kaç tanesinin doğru veya yanlış olduğunu gör",
+        "dark_mode": "Karanlık Mod",
+        "german_server_content": "QuizPlay sunucuları Almanya'dadır ve netcup tarafından sağlanır.",
+        "why_classquiz": "Neden QuizPlay?",
+        "view_results": "Sonuçları gör",
+        "completely_free": "Tamamen Ücretsiz",
+        "quiz_results_downloadable": "Quiz sonuçları indirilebilir",
+        "multilingual": "Çok dilli",
+        "no_tracking_content": "Kahoot! en az iki Amerikan üçüncü taraflarla sizi takip eder, oysaki QuizPlay bunu yapmaz!",
+        "german_server": "Alman Sunucusu",
+        "user_friendly": "Kullanıcı Dostu",
+        "list_winners": "Kazananları listele",
+        "get_ranking_and_winners": "Sıralamayı al ve kimin kazandığını gör",
+        "select_answer": "Cevabı seç",
+        "choose_answer_wisely": "Cevabını akıllıca seç",
+        "import_quiz_from_kahoot_and_edit": "Kahoot! sitesinden bir quizi içeri aktar ve QuizPlay'de düzenle",
+        "play_quiz": "2. Quizi oyna",
+        "check_if_chosen_wisely": "Akıllıca seçip seçmediğini kontrol et",
+        "completely_free_content": "QuizPlay, herhangi bir paralı plan veya yükseltme sayfasına rahatsız edici yönlendirmeler olmaksızın tamamen ücretsizdir (kullanıcı için). Bağışlar oldukça makbule geçer.",
+        "quiz_results_downloadable_content": "Quiz sonuçları kolayca bir Excel tablosuyla dışarı aktarılabilir. (Diğerlerinin bunu yapamadığını bilmiyordum)",
+        "multilingual_content": "QuizPlay Türkçe, İngilizce, Fransızca, Almanca ve Norveççe (Bokmål) dillerinde mevcuttur. Ayrıca Endonezce ve Katalanca dillerinde de kısmen mevcuttur.",
+        "find_or_explore": "Başkaları tarafından yapılmış veya içe aktarılmış quizleri bul (veya keşfet)",
+        "no_tracking": "Takip Yok",
+        "self_hostable_content": "QuizPlay kolayca self-hostlanabilir, yani veri sadece sizin kontrolünüz altındadır!",
+        "user_friendly_content": "QuizPlay basit olmayı hedefler, dolayısıyla herkes tarafından kullanılabilir.",
+        "self_hostable": "Self-Host Edilebilir",
+        "get_a_quiz": "1. Quiz bul",
+        "create_a_quiz_from_scratch": "Editörle sıfırdan bir quiz oluştur, resimleri ve daha fazlasını ekle",
+        "dark_mode_content": "Bir sitenin sahip olabileceği en önemli özelliklerden biri!",
+        "community_driven_content": "QuizPlay fonlama, fikirleri test etme, özellik istekleri, çeviriler ve daha fazlası için kendi topluluğuna bağlıdır! Siz de QuizPlay topluluğunun bir parçası olabilirsiniz!",
+        "community_driven": "Topluluk güdümlü",
+        "download_quizzes": "Quizleri İndir",
+        "download_quizzes_content": "Quizler bir dosya olarak indirilebilir ve her zaman içe aktarılabilir. Bu ayrıca quizlerinizi diğer QuizPlay sunucularına taşımanıza da olanak sağlar."
+    },
+    "login_page": {
+        "already_have_account": "Bir hesabınız yok mu?",
+        "login_or_create_account": "Giriş yap veya bir hesap oluştur",
+        "modal": {
+            "success": {
+                "description": {
+                    "success": "Giriş yapıldı.",
+                    "success_check_mail": "Giriş yapmak için tıklayabileceğiniz bir bağlantı içeren bir e-posta için lütfen e-postanızın gelen kutusunu kontrol edin."
+                },
+                "success": "Giriş yapıldı.",
+                "success_check_mail": "Giriş yapıldı. E-postanızın gelen kutusunu kontrol edin."
+            },
+            "error": {
+                "unexpected": "Beklenmedik hata!",
+                "wrong_creds": "Yanlış e-posta adresi veya şifre.",
+                "description": {
+                    "unexpected": "Burada güvenilir beklenmedik hata vardı!",
+                    "wrong_creds": "Lütfen şifrenizin ve e-posta adresinin doğru olduğundan emin olun."
+                }
+            }
+        },
+        "welcome_back": "Tekrar hoş geldiniz."
+    },
+    "words": {
+        "answer": "Cevap",
+        "question": "Soru",
+        "browser": "Tarayıcı",
+        "login": "Giriş yap",
+        "email": "E-posta adresi",
+        "username": "Kullanıcı adı",
+        "password": "Şifre",
+        "title": "Başlık",
+        "url": "URL",
+        "submit": "Gönder",
+        "connect": "Bağlan",
+        "pin": "PIN",
+        "register": "Kaydol",
+        "edit": "Düzenle",
+        "delete": "Sil",
+        "public": "Herkese açık",
+        "start": "Başlat",
+        "create": "Oluştur",
+        "import": "İçe Aktar",
+        "logout": "Çıkış yap",
+        "stats": "İstatistikler",
+        "features": "Özellikler",
+        "play": "Oyna",
+        "kick": "Çıkar",
+        "docs": "Dokümanlar",
+        "close": "Kapat",
+        "save": "Kaydet",
+        "description": "Açıklama",
+        "view": "Gör",
+        "overview": "Özet",
+        "explore": "Keşfet",
+        "search": "Ara",
+        "screenshot": "Ekran Görüntüsü",
+        "screenshot_plural": "Ekran Görüntüleri",
+        "image": "Resim",
+        "settings": "Ayarlar",
+        "repeat_password": "Şifreyi tekrarla",
+        "report": "Bildir",
+        "correct": "Doğru",
+        "result": "Sonuç",
+        "result_plural": "Sonuçlar",
+        "count": "Sayı",
+        "range": "Aralık",
+        "multiple_choice": "Çoktan Seçmeli",
+        "private": "Gizli",
+        "dashboard": "Panel",
+        "question_plural": "Sorular",
+        "other": "diğer",
+        "other_plural": "diğerleri",
+        "donating": "bağış yapma",
+        "game_pin": "Oyun Kodu",
+        "voting": "Oylama",
+        "error": "Hata",
+        "practice": "Alıştırma",
+        "find": "Bul",
+        "download": "İndir"
+    },
+    "register_page": {
+        "create_account": "Hesap oluştur",
+        "forgot_password?": "Şifreni mi unuttun?",
+        "already_have_account?": "Halihazırda bir hesabın var mı?",
+        "greeting": "Tanıştığımıza memnun oldum!"
+    },
+    "create_page": {
+        "success": {
+            "title": "Quiz oluşturuldu.",
+            "body": "Oyunlar başlasın."
+        }
+    },
+    "edit_page": {
+        "success_update_body": "Quiz başarıyla güncellendi!",
+        "success_update_title": "Quiz güncellendi."
+    },
+    "overview_page": {
+        "question_count": "Soru sayısı",
+        "created_at": "Oluşturulduğu tarih:",
+        "no_quizzes": "Başlamak için \"Oluştur\" düğmesine tıklayın veya Kahoot'tan bir quizi içe aktarın."
+    },
+    "admin_page": {
+        "already_registered_as_admin": "Bu oyun için halihazırda kaydolmuş bir yönetici var.",
+        "get_results": "Sonuçları al",
+        "get_results_and_stop_time": "Sonuçları al ve zamanı durdur",
+        "get_final_results": "Son sonuçları al",
+        "start_game": "Oyunu başlat",
+        "time_left": "Kalan süre",
+        "export_results": "Sonuçları dışa aktar",
+        "show_next_question": "Bir sonraki soruyu göster",
+        "start_by_showing_first_question": "İlk soruyu göstererek başla.",
+        "no_answers": "Cevap yok!",
+        "stop_time": "Zamanı durdur"
+    },
+    "editor": {
+        "time_in_seconds": "Saniye cinsinden zaman",
+        "right_or_true?": "Doğru mu?",
+        "not_all_links_imgur_links": "Bağlantıların hepsi Imgur bağlantıları değil!",
+        "delete_question": "Soruyu sil",
+        "delete_answer": "Cevabı sil",
+        "add_new_answer": "Yeni cevap ekle",
+        "add_new_question": "Yeni soru ekle"
+    },
+    "import_page": {
+        "visit_docs": "Dokümantasyonu ziyaret edin",
+        "need_help": "Yardıma mı ihtiyacınız var?",
+        "url_should_look_like_this": "URL şunun gibi görünmelidir: https://create.kahoot.it/details/...",
+        "a_kahoot_quiz": "Bir Kahoot! Quizi",
+        "side_import_kahoot": "Bu tarafta, Kahoot! üzerinde bulunan quizleri içe aktarabilirsiniz.",
+        "classquiz_quiz": "Bir QuizPlay Quizi",
+        "upload_file_ending": "Sonu .cpa ile biten dosyayı yükleyin",
+        "this_side_classquiz": "Bu tarafta, QuizPlay'den dışa aktarılan sınavları içe aktarabilirsiniz."
+    },
+    "password_reset_page": {
+        "reset_password": "Şifreyi sıfırla"
+    },
+    "settings_page": {
+        "new_password": "Yeni şifre",
+        "this_session?": "Bu oturum mu?",
+        "check_location": "Konumu kontrol et",
+        "repeat_password": "Şifreyi tekrarla",
+        "change_password_submit": "Şifreyi değiştir!",
+        "last_seen": "Son görüldüğü tarih",
+        "delete_this_session": "Bu oturumu sil",
+        "old_password": "Eski şifre"
+    },
+    "explore_page": {
+        "made_by": "Oluşturan:",
+        "imported_by": "İçeri aktaran kullanıcı:"
+    },
+    "search_page": {
+        "at_least_3_characters": "En az 3 karakter gir...",
+        "nothing_here": "Burada hiçbir şey yok..."
+    },
+    "play_page": {
+        "with_out_of": "{{total_question_count}} üzerinden {{correct_questions}} ile",
+        "end_sentence": "Hepsi bu kadar! Quiz buydu.",
+        "1st_place": "1. Sıra",
+        "2nd_place": "2. Sıra",
+        "3rd place": "3. Sıra"
+    },
+    "editor_page": {
+        "add_an_answer": "Bir cevap ekle",
+        "right_click_to_delete": "Bir cevabı silmek için sağ tıkla!"
+    },
+    "dashboard": {
+        "search_for_own_quizzes": "Kendi quizleriniz için arama"
+    },
+    "footer": {
+        "self_ads": "{{mawoka_link}} tarafından ve {{others_link}}nin de yardımıyla ❤️ ile yapıldı.",
+        "more_details_here": "Daha fazla detay burada",
+        "donate": "Eğer bunu kullanışlı bulduysanız, lütfen {{donate_link}}yı bir düşünün."
+    },
+    "error_page": {
+        "404_text": "Aradığınız sayfa gitmiş veya hiç olmamış bile. Kim bilir?",
+        "unknown_error_text": "Bu gerçekleşmemeliydi. Muhtemelen benim hatam, sizin değil, ama belki sizde de bir şeyleri kırabilecek büyülü bir güç var..."
+    },
+    "uploader": {
+        "add_image": "Resim ekle"
+    }
+}

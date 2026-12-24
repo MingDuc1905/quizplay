@@ -1,0 +1,15 @@
+/*
+ * This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at https://mozilla.org/MPL/2.0/.
+ */
+
+export default {
+	en: {
+		common: {
+			'QuizPlay is a quiz app like KAHOOT! for students, which is open source and free to use.':
+				'QuizPlay is a quiz app like KAHOOT! for students, which is open source and free to use.',
+			'The open-source quiz-platform!': 'The open-source quiz-platform!'
+		}
+	}
+};

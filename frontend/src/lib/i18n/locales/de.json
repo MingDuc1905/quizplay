@@ -1,0 +1,283 @@
+{
+    "index_page": {
+        "meta": {
+            "title": "Home",
+            "description": "QuizPlay ist eine Quiz-App wie Kahoot! für Schüler*innen, welche quelloffen und kostenlos ist"
+        },
+        "features_description": {
+            "1": "QuizPlay ist eine Quiz-Platform, welche das erstellen und managen von Quizzes erlaubt.",
+            "2": "Das Hauptfeature ist die Kahoot!-Importfunktion, mit der man Quizzes von Kahoot! importieren kann.",
+            "3": "Der einfach zu benutzende Editor ist ein Highlight, genauso wie die Export-Funktion um Quiz-Ergebnisse als Excel-Dateien herunterzuladen."
+        },
+        "slogan": "Die quelloffene Quiz-Platform!",
+        "stats": "Es gibt jetzt schon {{user_count}} Benutzer und {{quiz_count}} Quizzes auf QuizPlay.",
+        "see_what_true_and_false": "Sieh, was richtig oder falsch war",
+        "see_how_many_true_and_false": "Sieh, wie viele richtig oder falsch lagen",
+        "create_or_import": "Erstellen oder Importieren",
+        "see_all_quizzes": "Sieh all deine Quizze",
+        "students_site": "Seite der Schüler*innen",
+        "teachers_site": "Seite der Lehrer*innen",
+        "no_tracking_content": "Kahoot! trackt mit mindestens zwei amerikanischen Drittanbietern und QuizPlay trackt gar nicht mit Drittanbietern!",
+        "quiz_results_downloadable_content": "Quiz-Ergebnisse können einfach in Form einer Excel-Tabelle heruntergeladen werden (Wusste gar nicht, dass andere dies nicht können).",
+        "multilingual_content": "QuizPlay ist jetzt schon komplett in Englisch, Deutsch, Türkisch, Französisch, norwegischem Bokmål und Italienisch verfügbar, wobei es auch teilweise in Indonesisch und Katalanisch verfügbar ist.",
+        "no_tracking": "Kein Tracking",
+        "self_hostable": "Self-hostbar",
+        "german_server": "Deutscher Server",
+        "user_friendly": "Benutzerfreundlich",
+        "completely_free": "Komplett kostenlos",
+        "quiz_results_downloadable": "Quiz-Ergebnisse können heruntergeladen werden",
+        "multilingual": "Mehrsprachig",
+        "dark_mode": "Dunkelmodus",
+        "get_a_quiz": "1. Bekomme ein Quiz",
+        "create_a_quiz_from_scratch": "Erstelle ein Quiz mit dem Editor, welches Bilder und mehr beinhalten kann",
+        "find_or_explore": "Finde (oder erkunde) Quiz von anderen oder importiert von anderen",
+        "import_quiz_from_kahoot_and_edit": "Importiere ein Quiz von Kahoot! und bearbeite es auf QuizPlay",
+        "play_quiz": "2. Spiele das Quiz",
+        "select_answer": "Wähle die Antwort",
+        "choose_answer_wisely": "Wähle die Antwort mit Bedacht",
+        "view_results": "Ergebnisse anzeigen lassen",
+        "check_if_chosen_wisely": "Überprüfe, ob deine Antwort richtig war",
+        "list_winners": "Gewinner auflisten",
+        "get_ranking_and_winners": "Die Rangliste einsehen und sehen, wer gewonnen hat",
+        "why_classquiz": "Warum QuizPlay?",
+        "self_hostable_content": "QuizPlay kann einfach selber gehostet werden, sodass die Daten alle in deiner Hand sind!",
+        "user_friendly_content": "QuizPlay probiert so benutzerfreundlich zu sein, sodass es für jeden einfach zu benutzen ist.",
+        "completely_free_content": "QuizPlay ist für den Benutzer komplett kostenlos und ohne irgendwelche kostenpflichtigen Abonnements oder nervige Weiterleitungen auf Upgrade-Seiten, obwohl eine Spende trotzdem erwünscht ist!",
+        "dark_mode_content": "Eines der wichtigsten Features, die eine Webseite haben kann!",
+        "german_server_content": "QuizPlay' Server stehen in Deutschland und werden von netcup betrieben.",
+        "community_driven_content": "QuizPlay hängt von der Community ab, die QuizPlay mit Spenden, Feature-Requests, Übersetzungen und mehr versorgt! Du kannst auch ein Teil der QuizPlay-Community werden!",
+        "download_quizzes_content": "Quiz können als einzige Datei heruntergeladen werden und jederzeit importiert werden, sodass du auch einfach auf eine andere Instanz von QuizPlay umziehen kannst!",
+        "community_driven": "Von der Community betrieben",
+        "download_quizzes": "Quiz herunterladen"
+    },
+    "overview_page": {
+        "created_at": "Erstellt am",
+        "question_count": "Fragenanzahl",
+        "no_quizzes": "Es scheint so, als hättest du noch keine Quiz erstellt. Klicke auf den \"Erstellen\"-Knopf um ein Quiz zu erstellen oder importiere eins von Kahoot!"
+    },
+    "edit_page": {
+        "success_update_title": "Quiz erfolgreich aktualisiert.",
+        "success_update_body": "Das Quiz wurde erfolgreich aktualisiert."
+    },
+    "create_page": {
+        "success": {
+            "title": "Quiz erfolgreich erstellt.",
+            "body": "Lass die Spiele beginnen!"
+        }
+    },
+    "register_page": {
+        "greeting": "Schön, dich zu sehen!",
+        "create_account": "Account erstellen",
+        "forgot_password?": "Passwort vergessen?",
+        "already_have_account?": "Hast du schon einen Account?"
+    },
+    "login_page": {
+        "welcome_back": "Willkommen zurück!",
+        "login_or_create_account": "Einloggen oder Account erstellen",
+        "already_have_account": "Noch kein Account?",
+        "modal": {
+            "success": {
+                "success_check_mail": "Login erfolgreich! Überprüfe in deine Mailbox!",
+                "success": "Login erfolgreich!",
+                "description": {
+                    "success_check_mail": "Bitte überprüfe deine Mailbox, weil du eine Email mit einem Link, um dich einzuloggen, empfangen haben solltest.",
+                    "success": "Anmeldung erfolgreich!"
+                }
+            },
+            "error": {
+                "wrong_creds": "Falsche Email oder falsches Passwort!",
+                "unexpected": "Unerwarteter Fehler!",
+                "description": {
+                    "wrong_creds": "Bitte stelle sicher, dass dein Passwort und deine Email richtig sind!",
+                    "unexpected": "Der gute alte unerwartete Fehler hat uns heimgesucht!"
+                }
+            }
+        },
+        "use_backup_code": "Backup-Code benutzen",
+        "email_or_username": "E-Mail oder Benutzername"
+    },
+    "words": {
+        "question": "Frage",
+        "answer": "Antwort",
+        "stats": "Statistiken",
+        "features": "Features",
+        "import": "Importieren",
+        "url": "URL",
+        "submit": "Abschicken",
+        "create": "Erstellen",
+        "logout": "Abmelden",
+        "title": "Titel",
+        "play": "Spielen",
+        "edit": "Bearbeiten",
+        "delete": "Löschen",
+        "public": "Öffentlich",
+        "start": "Starten",
+        "connect": "Verbinden",
+        "pin": "PIN",
+        "kick": "Kicken",
+        "register": "Registrieren",
+        "login": "Anmelden",
+        "docs": "Dokumentation",
+        "close": "Schließen",
+        "save": "Speichern",
+        "username": "Nutzername",
+        "password": "Passwort",
+        "email": "Email",
+        "description": "Beschreibung",
+        "image": "Bild",
+        "settings": "Einstellungen",
+        "repeat_password": "Passwort wiederholen",
+        "overview": "Übersicht",
+        "report": "Melden",
+        "explore": "Erkunden",
+        "search": "Suchen",
+        "screenshot": "Bildschirmaufnahme",
+        "screenshot_plural": "Bildschirmaufnahmen",
+        "browser": "Browser",
+        "view": "Angucken",
+        "correct": "Richtig",
+        "count": "Anzahl",
+        "result": "Ergebnis",
+        "result_plural": "Ergebnisse",
+        "range": "Zahlenbereich",
+        "multiple_choice": "Multiple-Choice",
+        "private": "Privat",
+        "dashboard": "Dashboard",
+        "question_plural": "Fragen",
+        "game_pin": "Spiel-Pin",
+        "other": "andere",
+        "other_plural": "anderen",
+        "donating": "Spende",
+        "find": "Finden",
+        "practice": "Üben",
+        "error": "Fehler",
+        "voting": "Umfrage",
+        "download": "Herunterladen",
+        "continue": "Weiter",
+        "totp": "TOTP",
+        "backup_code": "Backup-Code",
+        "text": "Text",
+        "order": "Reihenfolge",
+        "score": "Punkte",
+        "results": "Ergebnisse",
+        "note": "Notiz",
+        "player_plural": "Spieler"
+    },
+    "editor": {
+        "time_in_seconds": "Zeit in Sekunden",
+        "right_or_true?": "Richtig?",
+        "add_new_answer": "Neue Antwort hinzufügen",
+        "add_new_question": "Neue Frage hinzufügen",
+        "delete_question": "Frage löschen",
+        "delete_answer": "Antwort löschen",
+        "not_all_links_imgur_links": "Nicht alle Links sind Imgur-Links!"
+    },
+    "import": {
+        "need_help": "",
+        "visit_docs": ""
+    },
+    "admin": {
+        "already_registered_as_admin": ""
+    },
+    "admin_page": {
+        "already_registered_as_admin": "Ein Admin wurde schon für dieses Spiel registriert.",
+        "start_game": "Spiel starten",
+        "time_left": "Zeit übrig",
+        "get_results": "Ergebnisse abfragen",
+        "get_results_and_stop_time": "Ergebnisse abrufen und Zeit stoppen",
+        "get_final_results": "Finale Ergebnisse abrufen",
+        "export_results": "Ergebnisse exportieren",
+        "show_next_question": "Zeige die nächste Frage",
+        "start_by_showing_first_question": "Beginne damit, die erste Frage zu zeigen!",
+        "no_answers": "Keine Antworten!",
+        "stop_time": "Zeit stoppen",
+        "save_results": "Ergebnisse speichern"
+    },
+    "import_page": {
+        "need_help": "Brauchst du Hilfe?",
+        "visit_docs": "Besuche die Dokumentation",
+        "a_kahoot_quiz": "Ein Kahoot!-Quiz",
+        "url_should_look_like_this": "Die URL sollte vie folgt aussehen: https://create.kahoot.it/details/...",
+        "side_import_kahoot": "Auf dieser Seite kannst du Quiz von Kahoot! importieren.",
+        "classquiz_quiz": "Ein QuizPlay-Quiz",
+        "upload_file_ending": "Lade die Datei, die auf .cqa endet, hoch",
+        "this_side_classquiz": "Auf dieser Seite kannst du Quiz importieren, die von QuizPlay exportiert wurden."
+    },
+    "password_reset_page": {
+        "reset_password": "Passwort zurücksetzen"
+    },
+    "settings_page": {
+        "repeat_password": "Passwort wiederholen",
+        "change_password_submit": "Passwort ändern!",
+        "last_seen": "Zuletzt gesehen",
+        "check_location": "Standort überprüfen",
+        "delete_this_session": "Diese Sitzung löschen",
+        "this_session?": "Diese Sitzung?",
+        "old_password": "Altes Passwort",
+        "new_password": "Neues Passwort"
+    },
+    "explore_page": {
+        "made_by": "Erstellt von",
+        "imported_by": "Importiert von"
+    },
+    "search_page": {
+        "at_least_3_characters": "Gib mindestens 3 Zeichen ein...",
+        "nothing_here": "Hier ist noch nichts..."
+    },
+    "play_page": {
+        "3rd place": "3. Platz",
+        "end_sentence": "Das war's! Das war das Quiz.",
+        "1st_place": "1. Platz",
+        "2nd_place": "2. Platz",
+        "with_out_of": "mit {{correct_questions}} von insgesamt {{total_question_count}}"
+    },
+    "editor_page": {
+        "add_an_answer": "Antwort hinzufügen",
+        "right_click_to_delete": "Rechts-klicke eine Antwort, um diese zu löschen!"
+    },
+    "dashboard": {
+        "search_for_own_quizzes": "Suche nach eigenen Quiz"
+    },
+    "footer": {
+        "more_details_here": "Mehr Details hier",
+        "donate": "Wenn QuizPlay hilfreich ist, würde eine {{donate_link}} helfen.",
+        "self_ads": "Gemacht mit ❤️ von {{mawoka_link}} und mit der Hilfe von {{others_link}}."
+    },
+    "error_page": {
+        "404_text": "Die Seite nach der du suchst existiert nicht mehr oder hat nie existiert. Wer weiß?",
+        "unknown_error_text": "Das sollte nicht passieren. Es ist wahrscheinlich meine Schuld, oder du hast eine magische Fähigkeit, Fehler zu erschaffen..."
+    },
+    "uploader": {
+        "add_image": "Bild hinzufügen"
+    },
+    "avatar_settings": {
+        "skin_color": "Hautfarbe",
+        "top_type": "Oberteil",
+        "hair_color": "Haarfarbe",
+        "facial_hair_type": "Gesichtsbehaarung",
+        "facial_hair_color": "Farbe der Gesichtsbehaarung",
+        "mouth_type": "Mund",
+        "eyebrow_type": "Augenbrauen",
+        "hat_color": "Hutfarbe",
+        "clothe_color": "Farbe der Kleidung",
+        "accessories_type": "Brille",
+        "clothe_graphic_type": "Grafik",
+        "thats_you": "Das bist du!",
+        "start_over": "Neu anfangen",
+        "clothe_type": "Kleidung"
+    },
+    "results_page": {
+        "quiz_title": "Quiz-Titel",
+        "date_played": "Datum",
+        "player_count": "Spieleranzahl",
+        "no_results_so_far": "Noch keine Ergebnisse gespeichert..."
+    },
+    "result_page": {
+        "custom_field": "Benutzerdefiniertes Feld",
+        "correct_answer": "{{count}} richtige Antwort",
+        "average_score": "Durchschnittliche Punktzahl: {{average_score}}",
+        "time_taken": "benötigte Zeit",
+        "player_name": "Spielername",
+        "correct_answer_plural": "{{count}} richtige Antworten"
+    }
+}

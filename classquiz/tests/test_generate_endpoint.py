@@ -86,6 +86,14 @@ class TestGenerateFromDocument:
     def test_generate_quiz_success(self, mock_generate, test_client):  # noqa: F811
         mock_generate.return_value = FAKE_QUESTIONS
         token = self._login(test_client)
+        # generate_questions is mocked above, so this fake key is never
+        # actually used to call a real provider - it only needs to satisfy
+        # the "has an AI key set up" precondition the route checks first.
+        test_client.put(
+            "/api/v1/generate/ai-settings",
+            json={"provider": "gemini", "api_key": "fake-test-key"},
+            cookies={"access_token": token},
+        )
         doc_bytes = _make_docx_bytes("Photosynthesis converts light into chemical energy.")
 
         resp = test_client.post(

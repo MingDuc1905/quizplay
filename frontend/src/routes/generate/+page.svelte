@@ -4,6 +4,7 @@
   - file, You can obtain one at https://mozilla.org/MPL/2.0/.
   -->
 <script lang="ts">
+	import { onMount } from 'svelte';
 	import { navbarVisible, alertModal } from '$lib/stores';
 	import BrownButton from '$lib/components/buttons/brown.svelte';
 	import Spinner from '$lib/Spinner.svelte';
@@ -16,6 +17,49 @@
 	let question_type = 'MIX';
 	let file_input: FileList;
 	let is_loading = false;
+
+	// AI provider/model + the user's own key, if they need one (not needed
+	// when uses_shared_ai_key - an admin opted this account into using the
+	// server's own key instead).
+	let ai_provider = 'gemini';
+	let ai_model = '';
+	let ai_api_key = '';
+	let has_api_key = false;
+	let uses_shared_ai_key = false;
+	let settings_saved = false;
+
+	onMount(async () => {
+		const res = await fetch('/api/v1/generate/ai-settings');
+		if (res.status === 200) {
+			const data = await res.json();
+			ai_provider = data.provider;
+			ai_model = data.model ?? '';
+			has_api_key = data.has_api_key;
+			uses_shared_ai_key = data.uses_shared_ai_key;
+		}
+	});
+
+	const needs_own_key = () => !uses_shared_ai_key && !has_api_key;
+
+	const save_ai_settings = async () => {
+		const res = await fetch('/api/v1/generate/ai-settings', {
+			method: 'PUT',
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify({
+				provider: ai_provider,
+				model: ai_model || null,
+				api_key: ai_api_key || null
+			})
+		});
+		if (res.status === 200) {
+			const data = await res.json();
+			has_api_key = data.has_api_key;
+			ai_api_key = '';
+			settings_saved = true;
+		} else {
+			alertModal.set({ open: true, title: 'Could not save', body: 'Check your API key and try again.' });
+		}
+	};
 
 	const question_type_options = [
 		{ value: 'MIX', label: 'Mix of all types' },
@@ -36,6 +80,14 @@
 			});
 			return;
 		}
+		if (needs_own_key()) {
+			alertModal.set({
+				open: true,
+				title: 'AI key needed',
+				body: 'Set up your AI provider and API key below first.'
+			});
+			return;
+		}
 		is_loading = true;
 		const formdata = new FormData();
 		formdata.append('file', file_input[0]);
@@ -43,6 +95,8 @@
 		formdata.append('difficulty', difficulty);
 		formdata.append('question_count', String(question_count));
 		formdata.append('question_type', question_type);
+		formdata.append('provider', ai_provider);
+		if (ai_model) formdata.append('model', ai_model);
 
 		const res = await fetch('/api/v1/generate/from-document', {
 			method: 'POST',
@@ -87,6 +141,58 @@
 			</div>
 		{:else}
 			<div class="flex flex-col gap-5">
+				<div class="rounded-lg border border-gray-400 p-4">
+					<p class="font-medium mb-3">AI provider</p>
+					<div class="flex flex-col gap-3">
+						<div>
+							<label class="block mb-1 text-sm" for="ai_provider">Provider</label>
+							<select
+								id="ai_provider"
+								bind:value={ai_provider}
+								class="w-full p-2 rounded-lg border border-gray-400 bg-gray-800 text-white"
+							>
+								<option value="gemini">Gemini</option>
+								<option value="claude">Claude</option>
+							</select>
+						</div>
+						<div>
+							<label class="block mb-1 text-sm" for="ai_model"
+								>Model <span class="text-gray-500">(leave blank for the default)</span></label
+							>
+							<input
+								id="ai_model"
+								type="text"
+								bind:value={ai_model}
+								placeholder={ai_provider === 'claude'
+									? 'claude-haiku-5-5 or claude-sonnet-5-6'
+									: 'e.g. gemini-3.5-flash'}
+								class="w-full p-2 rounded-lg border border-gray-400 bg-transparent"
+							/>
+						</div>
+						{#if uses_shared_ai_key}
+							<p class="text-sm text-gray-500">
+								Your account uses the shared server key for this provider - no key needed.
+							</p>
+						{:else}
+							<div>
+								<label class="block mb-1 text-sm" for="ai_api_key">
+									Your {ai_provider} API key
+									{#if has_api_key}<span class="text-green-600">(already set)</span>{/if}
+								</label>
+								<input
+									id="ai_api_key"
+									type="password"
+									bind:value={ai_api_key}
+									placeholder={has_api_key ? 'Leave blank to keep the saved key' : 'Paste your API key'}
+									class="w-full p-2 rounded-lg border border-gray-400 bg-transparent"
+								/>
+							</div>
+							<BrownButton type="button" on:click={save_ai_settings}>Save AI settings</BrownButton>
+							{#if settings_saved}<p class="text-sm text-green-600">Saved.</p>{/if}
+						{/if}
+					</div>
+				</div>
+
 				<div>
 					<label class="block mb-1 font-medium" for="title">Quiz title</label>
 					<input

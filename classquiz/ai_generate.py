@@ -1,13 +1,15 @@
 #  This Source Code Form is subject to the terms of the Mozilla Public
 #  License, v. 2.0. If a copy of the MPL was not distributed with this
 #  file, You can obtain one at https://mozilla.org/MPL/2.0/.
-"""Generate quiz questions of every supported type from an uploaded document, using Gemini."""
+"""Generate quiz questions of every supported type from an uploaded document, using
+an AI provider the caller chooses (Gemini or Claude) with their own or the server's key."""
 import asyncio
 import io
 import json
 import re
 
 import aiohttp
+import anthropic
 import google.generativeai as genai
 from docx import Document as DocxDocument
 from pptx import Presentation
@@ -20,6 +22,15 @@ settings = settings()
 MAX_CHARS = 20000
 
 ALL_QUESTION_TYPES = ("ABCD", "TEXT", "MATCH_PAIRS", "ANAGRAM", "WORDSEARCH", "FILL_BLANK")
+
+DEFAULT_GEMINI_MODEL = "gemini-3.5-flash"
+# Claude is only ever offered through the server's own shared key (see
+# routers/generate.py and routers/admin.py's allowlist), never a user's own
+# key, so the model choice is deliberately locked to these two cheap, fast
+# models rather than left open like Gemini's.
+ALLOWED_CLAUDE_MODELS = ("claude-haiku-5-5", "claude-sonnet-5-6")
+DEFAULT_CLAUDE_MODEL = "claude-haiku-5-5"
+AI_PROVIDERS = ("gemini", "claude")
 
 
 def extract_text_from_file(filename: str, content: bytes) -> str:
@@ -155,25 +166,59 @@ def _extract_json_array(raw: str) -> list[dict]:
     return json.loads(raw[start : end + 1])
 
 
+async def _generate_with_gemini(prompt: str, api_key: str, model_name: str) -> str:
+    genai.configure(api_key=api_key)
+    model = genai.GenerativeModel(model_name)
+    # google.generativeai's client is sync and this call alone can take
+    # 5-30s; on this app's single worker, calling it directly here would
+    # freeze every other HTTP/Socket.IO request for that whole time.
+    response = await asyncio.to_thread(model.generate_content, prompt)
+    return response.text
+
+
+async def _generate_with_claude(prompt: str, api_key: str, model_name: str) -> str:
+    client = anthropic.Anthropic(api_key=api_key)
+    response = await asyncio.to_thread(
+        client.messages.create,
+        model=model_name,
+        max_tokens=4096,
+        messages=[{"role": "user", "content": prompt}],
+    )
+    return "".join(block.text for block in response.content if block.type == "text")
+
+
 async def generate_questions(
     text: str,
     difficulty: str,
     question_count: int,
     question_type: str = "MIX",
     has_document_images: bool = False,
+    provider: str = "gemini",
+    api_key: str | None = None,
+    model: str | None = None,
+    restrict_claude_model: bool = True,
 ) -> list[dict]:
-    if not settings.gemini_api_key:
-        raise RuntimeError("GEMINI_API_KEY is not configured on the server")
     if question_type != "MIX" and question_type not in ALL_QUESTION_TYPES:
         raise ValueError(f"Unknown question_type: {question_type}")
-    genai.configure(api_key=settings.gemini_api_key)
-    model = genai.GenerativeModel("gemini-3.5-flash")
+    if provider not in AI_PROVIDERS:
+        raise ValueError(f"Unknown AI provider: {provider}")
+    if not api_key:
+        raise RuntimeError(f"No {provider} API key available for this request")
+
     prompt = build_prompt(text, difficulty, question_count, question_type, has_document_images)
-    # google.generativeai's client is sync and this call alone can take
-    # 5-30s; on this app's single worker, calling it directly here would
-    # freeze every other HTTP/Socket.IO request for that whole time.
-    response = await asyncio.to_thread(model.generate_content, prompt)
-    questions = _extract_json_array(response.text)
+    if provider == "gemini":
+        raw_text = await _generate_with_gemini(prompt, api_key, model or DEFAULT_GEMINI_MODEL)
+    else:
+        model_name = model or DEFAULT_CLAUDE_MODEL
+        # The model cap only matters when spending the server's own shared
+        # key (restrict_claude_model=True, the caller's default) - someone
+        # using their own Claude key is free to pick any model, it's their
+        # own cost to carry.
+        if restrict_claude_model and model_name not in ALLOWED_CLAUDE_MODELS:
+            raise ValueError(f"Unsupported Claude model: {model_name}")
+        raw_text = await _generate_with_claude(prompt, api_key, model_name)
+
+    questions = _extract_json_array(raw_text)
     for q in questions:
         q.setdefault("time", "20")
         q["time"] = str(q["time"])

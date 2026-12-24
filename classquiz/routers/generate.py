@@ -6,6 +6,7 @@ import uuid
 
 import bleach
 from fastapi import APIRouter, Depends, HTTPException, Request, UploadFile, File, Form
+from pydantic import BaseModel
 
 from classquiz.ai_generate import (
     extract_text_from_file,
@@ -13,9 +14,14 @@ from classquiz.ai_generate import (
     generate_questions,
     find_wikimedia_image,
     ALL_QUESTION_TYPES,
+    AI_PROVIDERS,
+    DEFAULT_CLAUDE_MODEL,
+    DEFAULT_GEMINI_MODEL,
 )
 from classquiz.auth import get_current_user
+from classquiz.cache import clear_cache_for_account
 from classquiz.config import settings, storage, ALLOWED_TAGS_FOR_QUIZ
+from classquiz.crypto import encrypt_secret, decrypt_secret
 from classquiz.db.models import Quiz, QuizQuestion, User
 from classquiz.limiter import limiter
 
@@ -36,6 +42,77 @@ async def _save_image(quiz_id: uuid.UUID, data: bytes) -> str:
     return f"{settings.root_address}/api/v1/storage/download/{file_name}"
 
 
+class AiSettings(BaseModel):
+    provider: str
+    model: str | None = None
+    has_api_key: bool
+    uses_shared_ai_key: bool
+
+
+class UpdateAiSettings(BaseModel):
+    provider: str
+    model: str | None = None
+    # None: leave the stored key as-is. "": clear it. Anything else: set it.
+    api_key: str | None = None
+
+
+@router.get("/ai-settings", response_model=AiSettings)
+async def get_ai_settings(user: User = Depends(get_current_user)):
+    return AiSettings(
+        provider=user.ai_provider or "gemini",
+        model=user.ai_model,
+        has_api_key=bool(user.ai_api_key),
+        uses_shared_ai_key=user.uses_shared_ai_key,
+    )
+
+
+@router.put("/ai-settings", response_model=AiSettings)
+async def update_ai_settings(data: UpdateAiSettings, user: User = Depends(get_current_user)):
+    if data.provider not in AI_PROVIDERS:
+        raise HTTPException(status_code=400, detail=f"provider must be one of {AI_PROVIDERS}")
+    user.ai_provider = data.provider
+    user.ai_model = data.model or None
+    if data.api_key == "":
+        user.ai_api_key = None
+    elif data.api_key is not None:
+        user.ai_api_key = encrypt_secret(data.api_key)
+    await user.update()
+    await clear_cache_for_account(user)
+    return AiSettings(
+        provider=user.ai_provider,
+        model=user.ai_model,
+        has_api_key=bool(user.ai_api_key),
+        uses_shared_ai_key=user.uses_shared_ai_key,
+    )
+
+
+def _resolve_ai_credentials(user: User, provider_override: str | None, model_override: str | None):
+    """Picks which key/model a request actually uses: the server's own
+    shared key only for the specific accounts admins opted in (and then
+    only with the cheap/fast model allowlist for Claude) - everyone else
+    brings their own key, for whichever provider they've set up."""
+    provider = provider_override or user.ai_provider or "gemini"
+    if provider not in AI_PROVIDERS:
+        raise HTTPException(status_code=400, detail=f"provider must be one of {AI_PROVIDERS}")
+    model = model_override or user.ai_model
+
+    if user.uses_shared_ai_key:
+        server_key = settings.gemini_api_key if provider == "gemini" else settings.anthropic_api_key
+        if not server_key:
+            raise HTTPException(
+                status_code=503, detail=f"The shared {provider} key isn't configured on the server yet"
+            )
+        default_model = DEFAULT_GEMINI_MODEL if provider == "gemini" else DEFAULT_CLAUDE_MODEL
+        return provider, server_key, model or default_model, True
+
+    if not user.ai_api_key:
+        raise HTTPException(
+            status_code=400,
+            detail="Set up your own AI API key first (PUT /api/v1/generate/ai-settings)",
+        )
+    return provider, decrypt_secret(user.ai_api_key), model, False
+
+
 @router.post("/from-document")
 @limiter.limit("5/hour")
 async def generate_quiz_from_document(
@@ -45,6 +122,8 @@ async def generate_quiz_from_document(
     difficulty: str = Form("university"),
     question_count: int = Form(10),
     question_type: str = Form("MIX"),
+    provider: str | None = Form(None),
+    model: str | None = Form(None),
     user: User = Depends(get_current_user),
 ):
     if not file.filename.lower().endswith(ALLOWED_EXTENSIONS):
@@ -53,6 +132,7 @@ async def generate_quiz_from_document(
         raise HTTPException(status_code=400, detail="question_count must be between 1 and 30")
     if question_type != "MIX" and question_type not in ALL_QUESTION_TYPES:
         raise HTTPException(status_code=400, detail="Invalid question_type")
+    resolved_provider, api_key, resolved_model, is_shared_key = _resolve_ai_credentials(user, provider, model)
 
     content = await file.read(MAX_UPLOAD_BYTES + 1)
     if len(content) > MAX_UPLOAD_BYTES:
@@ -71,10 +151,20 @@ async def generate_quiz_from_document(
 
     try:
         raw_questions = await generate_questions(
-            text, difficulty, question_count, question_type, has_document_images=bool(document_images)
+            text,
+            difficulty,
+            question_count,
+            question_type,
+            has_document_images=bool(document_images),
+            provider=resolved_provider,
+            api_key=api_key,
+            model=resolved_model,
+            restrict_claude_model=is_shared_key,
         )
     except RuntimeError as e:
         raise HTTPException(status_code=500, detail=str(e))
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
     except Exception as e:
         print(f"AI generation failed: {e}")
         raise HTTPException(status_code=502, detail="AI generation failed")

@@ -49,6 +49,10 @@ class Settings(BaseSettings):
     custom_openid_provider: CustomOpenIDProvider | None = None
     telemetry_enabled: bool = True
     gemini_api_key: str | None = None
+    # The server's own shared Claude key - only ever used for a user whose
+    # uses_shared_ai_key admins have set to true (see routers/admin.py),
+    # never handed out generally.
+    anthropic_api_key: str | None = None
     internal_proxy_secret: str | None = None
 
     # storage_backend

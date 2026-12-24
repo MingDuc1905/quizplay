@@ -40,6 +40,15 @@ class User(ormar.Model):
     require_password: bool = ormar.Boolean(default=True, nullable=False)
     backup_code: str = ormar.String(max_length=64, min_length=64, nullable=False, default=lambda: os.urandom(32).hex())
     totp_secret: str = ormar.String(max_length=32, min_length=32, nullable=True, default=None)
+    # AI quiz-generation settings. ai_api_key is stored encrypted (see
+    # classquiz.crypto) - never the plaintext key. uses_shared_ai_key is
+    # admin-only: when true, this user's requests use the server's own
+    # provider key (classquiz.routers.admin's allowlist) instead of needing
+    # their own.
+    ai_provider: str | None = ormar.String(max_length=20, nullable=True, default="gemini")
+    ai_model: str | None = ormar.String(max_length=50, nullable=True, default=None)
+    ai_api_key: str | None = ormar.String(max_length=500, nullable=True, default=None)
+    uses_shared_ai_key: bool = ormar.Boolean(default=False, nullable=False)
 
     class Meta:
         tablename = "users"

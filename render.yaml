@@ -61,6 +61,12 @@ services:
         sync: false
       - key: GOOGLE_CLIENT_SECRET
         sync: false
+      # The server's own Claude key, used only for the specific account(s)
+      # an admin opts in via PUT /api/v1/admin/user/shared-ai-key. Not set
+      # yet - until it is, that account's Claude requests get a clear 503
+      # instead of silently falling back to anything else.
+      - key: ANTHROPIC_API_KEY
+        sync: false
       # Shared with the frontend's INTERNAL_SECRET below (same value, set
       # manually in each service's dashboard - sync:false keeps a blueprint
       # resync from touching it). Rejects any request to this backend that

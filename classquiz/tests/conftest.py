@@ -7,11 +7,12 @@ The test environment has no real SMTP server, so outgoing mail is stubbed
 out here. Tests that need the verification/reset key read it from the
 `/api/v1/internal/testing/user/{email}` endpoint instead of parsing an
 actual email, so stubbing the sender does not weaken what they check."""
+from redis import asyncio as redis_lib
 import pytest
 
 import classquiz.emails as emails_module
 import classquiz.routers.users as users_module
-from classquiz.config import redis
+from classquiz.config import settings
 
 # test_server.py exercises the real verify-email flow (first login attempt
 # must be rejected until verified), so it needs this off regardless of what
@@ -41,9 +42,17 @@ def _flush_user_cache(request):
     resets). TestClient runs the app on its own anyio portal/thread,
     separate from pytest-asyncio's loop that `async def test_*` functions
     run on, so the flush has to go through that same portal rather than a
-    bare `await`."""
+    bare `await`. A fresh connection (instead of the app's shared `redis`
+    client) avoids racing whatever the app itself is doing with that
+    client's connection pool on the portal's loop at the same time."""
     try:
         test_client = request.getfixturevalue("test_client")
     except pytest.FixtureLookupError:
         return
-    test_client.portal.call(redis.flushdb)
+
+    async def _flush():
+        client = redis_lib.Redis().from_url(settings().redis)
+        await client.flushdb()
+        await client.close()
+
+    test_client.portal.call(_flush)

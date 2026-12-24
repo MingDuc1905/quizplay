@@ -5,24 +5,20 @@ databases:
     user: quizplay
 
 services:
-  - type: pserv
-    name: quizplay-redis
-    runtime: image
-    image:
-      url: docker.io/library/redis:alpine
-    plan: free
-
-  - type: pserv
-    name: quizplay-meilisearch
-    runtime: image
-    image:
-      url: docker.io/getmeili/meilisearch:v1.6
-    plan: free
-    envVars:
-      - key: MEILI_NO_ANALYTICS
-        value: "true"
+  # quizplay-redis (Key Value) and the Meilisearch web service ("quizplay",
+  # https://quizplay-xhw6.onrender.com) are NOT managed here: Render's free
+  # tier rejects a pserv/runtime:image service for either, so both were
+  # created by hand in the dashboard instead, outside this blueprint. Do not
+  # add pserv entries for them back here - the blueprint would try (and
+  # fail) to create duplicates, and REDIS/MEILISEARCH_URL below are typed
+  # straight to each one's real Render-assigned connection info.
 
   - type: web
+    # Renamed to quizplay-api in the dashboard after this blueprint created
+    # it (the live URL stays quizplay-backend-ugj4.onrender.com either way).
+    # This name must keep matching the service's ORIGINAL name, or Render's
+    # blueprint sync can't find it and spins up a duplicate service instead
+    # of updating this one - confirmed happening once already.
     name: quizplay-backend
     runtime: docker
     dockerfilePath: ./Dockerfile
@@ -34,9 +30,9 @@ services:
           name: quizplay-db
           property: connectionString
       - key: REDIS
-        value: redis://quizplay-redis:6379/0?decode_responses=True
+        value: redis://red-dcmb096q1p3s73clr490:6379/0?decode_responses=True
       - key: MEILISEARCH_URL
-        value: http://quizplay-meilisearch:7700
+        value: https://quizplay-xhw6.onrender.com
       - key: ROOT_ADDRESS
         sync: false
       - key: SECRET_KEY
@@ -67,6 +63,8 @@ services:
         sync: false
 
   - type: web
+    # Renamed to quizplay-web in the dashboard; see the note on
+    # quizplay-backend above about why this name must not change.
     name: quizplay-frontend
     runtime: docker
     dockerfilePath: ./frontend/Dockerfile

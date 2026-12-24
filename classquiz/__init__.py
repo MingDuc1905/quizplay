@@ -2,6 +2,7 @@
 #  License, v. 2.0. If a copy of the MPL was not distributed with this
 #  file, You can obtain one at https://mozilla.org/MPL/2.0/.
 import asyncio
+import os
 
 import sentry_sdk
 from fastapi import FastAPI
@@ -9,7 +10,7 @@ from sentry_sdk.integrations.redis import RedisIntegration
 from socketio import ASGIApp
 from starlette.middleware.sessions import SessionMiddleware
 
-from classquiz.config import settings
+from classquiz.config import settings, redis
 from classquiz.db import database
 from datetime import timedelta
 
@@ -82,13 +83,31 @@ async def startup() -> None:
     database_ = app.state.database
     if not database_.is_connected:
         await database_.connect()
+    # The shared redis client lazily binds its connection pool to whatever
+    # event loop issues its first command. In tests, each test module runs
+    # the app on its own TestClient (its own anyio portal/thread, its own
+    # loop), so a pool left over from a previous module's now-closed loop
+    # would otherwise crash the first real command here with "Event loop is
+    # closed" instead of transparently opening a fresh one on this loop.
+    try:
+        await redis.connection_pool.disconnect()
+    except Exception:
+        pass
     try:
         await meilisearch_init()
     except Exception as e:
         print(f"MeiliSearch not available, skipping search indexing: {e}")
     if settings.telemetry_enabled:
         await telemetry_ping()
-    asyncio.create_task(background_tasks())
+    if "PYTEST_CURRENT_TEST" not in os.environ:
+        # The cleanup loop runs forever on its own task, sharing the redis
+        # client with every request. Under pytest's TestClient, many short
+        # test-module lifetimes start and stop in quick succession, and an
+        # orphaned loop still ticking from a previous module's (now-closing)
+        # portal thread raced actual requests for that same connection,
+        # causing rare, hard-to-reproduce wrong reads. It has nothing to do
+        # during a test run anyway.
+        asyncio.create_task(background_tasks())
 
 
 @app.on_event("shutdown")
@@ -96,6 +115,13 @@ async def shutdown() -> None:
     database_ = app.state.database
     if database_.is_connected:
         await database_.disconnect()
+    # The shared redis client lazily opens its connection pool on whatever
+    # event loop issues its first command. In tests, each module's own
+    # TestClient runs the app on its own anyio portal/thread (its own loop),
+    # so without closing here, the next module's startup would reuse a pool
+    # still bound to this now-closing loop and fail with "Event loop is
+    # closed" instead of transparently opening a fresh one.
+    await redis.close()
 
 
 app.include_router(

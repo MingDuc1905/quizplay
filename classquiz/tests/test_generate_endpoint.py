@@ -62,6 +62,18 @@ class TestGenerateFromDocument:
             f"/api/v1/internal/testing/user/{generate_user_email}?secret_key={settings().secret_key}"
         )
         test_client.get(f"/api/v1/users/verify/{user.json()['verify_key']}")
+        yield
+        # test_server.py's TestStats asserts an exact user/quiz count, so
+        # this class's own test user and quizzes can't be left behind when
+        # the whole classquiz/tests suite runs in one pytest session.
+        resp = test_client.post(
+            "/api/v1/users/token/cookie",
+            data={"username": generate_user_email, "password": generate_user_password},
+        )
+        token = resp.cookies["access_token"]
+        test_client.request(
+            "DELETE", "/api/v1/users/me", cookies={"access_token": token}, json={"password": generate_user_password}
+        )
 
     def _login(self, test_client):  # noqa: F811
         resp = test_client.post(

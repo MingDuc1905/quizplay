@@ -11,6 +11,7 @@ from unittest.mock import AsyncMock, patch
 import docx
 import pytest
 
+from classquiz.config import settings
 from classquiz.tests import test_client  # noqa: F401
 
 generate_user_email = "generate-test@byom.de"
@@ -57,6 +58,10 @@ class TestGenerateFromDocument:
                 "username": "generate_tester",
             },
         )
+        user = test_client.get(
+            f"/api/v1/internal/testing/user/{generate_user_email}?secret_key={settings().secret_key}"
+        )
+        test_client.get(f"/api/v1/users/verify/{user.json()['verify_key']}")
 
     def _login(self, test_client):  # noqa: F811
         resp = test_client.post(

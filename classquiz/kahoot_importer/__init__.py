@@ -137,8 +137,8 @@ class _Question(BaseModel):
     type: str
     question: str
     time: int
-    points: bool
-    pointsMultiplier: int
+    points: bool = True
+    pointsMultiplier: int = 1
     choices: List[_Choice]
     image: str | None
     imageMetadata: _ImageMetadata | None

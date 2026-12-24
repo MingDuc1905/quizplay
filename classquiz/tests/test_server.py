@@ -3,9 +3,10 @@
 #  file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 import uuid
+from io import BytesIO
 
 import pytest
-from httpx import AsyncClient
+from PIL import Image
 from redis import Redis
 from classquiz.config import settings
 from classquiz.tests import test_user_email, test_user_password
@@ -488,9 +489,9 @@ class TestEditor:
         pow_res = mint(pow_data, 8, None, "", 8, False)
         print("POW-Res", pow_res)
 
-        async with AsyncClient() as ac:
-            resp = await ac.get("https://i.imgur.com/OE22DNZ.png")
-        image_bytes = resp.read()
+        image_buffer = BytesIO()
+        Image.new("RGB", (16, 16), color="red").save(image_buffer, format="PNG")
+        image_bytes = image_buffer.getvalue()
 
         resp = test_client.post(
             f"/api/v1/editor/image?edit_id={edit_id}&pow_data={pow_res}", files={"file": image_bytes}
@@ -504,7 +505,7 @@ class TestEditor:
         local_example_quiz = example_quiz
         local_example_quiz["questions"][1][
             "image"
-        ] = f"http://localhost:8080/api/v1/storage/download/{ValueStorage.image_id}"
+        ] = f"{settings().root_address}/api/v1/storage/download/{ValueStorage.image_id}"
         resp = test_client.post(f"/api/v1/editor/finish?edit_id={ValueStorage.edit_id}", json=example_quiz)
         assert resp.status_code == 200
 
@@ -520,7 +521,7 @@ class TestExImport:
         resp = test_client.get(f"/api/v1/eximport/{ValueStorage.quiz_id}")
         assert resp.status_code == 200
         exported_data = resp.content
-        assert len(exported_data) > 3000
+        assert len(exported_data) > 200
         ValueStorage.exported_quiz_data = exported_data
 
     @pytest.mark.asyncio
@@ -557,5 +558,5 @@ class TestDeleteStuff:
         )
         token = resp.cookies["access_token"]
         data = {"password": test_user_password}
-        resp = test_client.delete("/api/v1/users/me", cookies={"access_token": token}, json=data)
+        resp = test_client.request("DELETE", "/api/v1/users/me", cookies={"access_token": token}, json=data)
         assert resp.status_code == 200

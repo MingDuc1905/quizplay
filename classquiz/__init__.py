@@ -4,7 +4,7 @@
 import asyncio
 
 import sentry_sdk
-from fastapi import FastAPI, Request
+from fastapi import FastAPI
 from sentry_sdk.integrations.redis import RedisIntegration
 from socketio import ASGIApp
 from starlette.middleware.sessions import SessionMiddleware
@@ -13,7 +13,7 @@ from classquiz.config import settings
 from classquiz.db import database
 from datetime import timedelta
 
-from classquiz.oauth import rememberme_middleware
+from classquiz.oauth import RememberMeMiddleware
 from classquiz.routers import (
     users,
     quiz,
@@ -46,16 +46,28 @@ app = FastAPI(redoc_url="", docs_url="/api/docs")
 app.state.database = database
 
 
-@app.middleware("http")
-async def sentry_exception(request: Request, call_next):
-    try:
-        response = await rememberme_middleware(request, call_next)
-        return response
-    except Exception as e:
-        with sentry_sdk.push_scope() as scope:
-            scope.set_context("request", request)
-            sentry_sdk.capture_exception(e)
-        raise e
+class SentryExceptionMiddleware:
+    """Pure ASGI middleware, not BaseHTTPMiddleware (see RememberMeMiddleware
+    for why): reports unhandled exceptions to Sentry, then re-raises."""
+
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
+        try:
+            await self.app(scope, receive, send)
+        except Exception as e:
+            with sentry_sdk.push_scope() as scope_:
+                scope_.set_context("request", {"path": scope.get("path")})
+                sentry_sdk.capture_exception(e)
+            raise e
+
+
+app.add_middleware(RememberMeMiddleware)
+app.add_middleware(SentryExceptionMiddleware)
 
 
 async def background_tasks():

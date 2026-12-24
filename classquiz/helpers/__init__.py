@@ -103,9 +103,14 @@ async def generate_spreadsheet(quiz_results: dict, quiz: Quiz, player_fields: di
 
 
 async def meilisearch_init():
+    # meilisearch's client is sync (plain HTTP calls), so each one is run in
+    # a thread instead of directly on the event loop - otherwise a slow or
+    # sleeping (free-tier) MeiliSearch instance blocks every other request,
+    # and this first call specifically needs a timeout: a cold instance
+    # taking too long to wake must not hang the app's own startup forever.
     classquiz_index_found = False
     try:
-        indexes = meilisearch.get_indexes()
+        indexes = await asyncio.wait_for(asyncio.to_thread(meilisearch.get_indexes), timeout=10)
         for index in indexes["results"]:
             if index.uid == settings.meilisearch_index:
                 classquiz_index_found = True
@@ -114,28 +119,31 @@ async def meilisearch_init():
     # +++ Check if the index does not exist and creates it
     if not classquiz_index_found:
         print("Creating MeiliSearch Index")
-        meilisearch.create_index(settings.meilisearch_index)
+        await asyncio.to_thread(meilisearch.create_index, settings.meilisearch_index)
         await asyncio.sleep(1)
     # --- END
     # +++ Check if count of docs in meilisearch is equal the count in the database +++
     quiz_count = await Quiz.objects.filter(public=True).count()
     number_of_docs = 0
-    for i in meilisearch.index(settings.meilisearch_index).get_stats():
+    stats = await asyncio.to_thread(lambda: list(meilisearch.index(settings.meilisearch_index).get_stats()))
+    for i in stats:
         number_of_docs = i[1]["numberOfDocuments"]
         break
     # if meilisearch.index(settings.meilisearch_index).get_stats()["numberOfDocuments"] != quiz_count:
     if number_of_docs != quiz_count:
         print("MeiliSearch and Database got out of sync, syncthing them")
-        meilisearch.delete_index(settings.meilisearch_index)
-        meilisearch.create_index(settings.meilisearch_index)
+        await asyncio.to_thread(meilisearch.delete_index, settings.meilisearch_index)
+        await asyncio.to_thread(meilisearch.create_index, settings.meilisearch_index)
         quizzes = await Quiz.objects.filter(public=True).all()
         meili_data = []
         for quiz in quizzes:
             meili_data.append(await get_meili_data(quiz))
         if meili_data:
-            meilisearch.index(settings.meilisearch_index).add_documents(meili_data)
+            await asyncio.to_thread(meilisearch.index(settings.meilisearch_index).add_documents, meili_data)
     # --- END ---
-    meilisearch.index(settings.meilisearch_index).update_settings({"sortableAttributes": ["created_at"]})
+    await asyncio.to_thread(
+        meilisearch.index(settings.meilisearch_index).update_settings, {"sortableAttributes": ["created_at"]}
+    )
     print("Finished MeiliSearch synchronisation")
 
 

@@ -12,20 +12,30 @@ stop() {
   docker container stop test_redis
   docker container stop test_meili
   docker container stop classquiz_db
+  docker container rm classquiz_db > /dev/null 2>&1 || true
 }
 
 init() {
-  mkdir /tmp/storage
+  mkdir -p /tmp/storage
+  # GitHub-hosted runners ship a system Postgres that can already be bound
+  # to :5432 (or holding onto it from a previous service unit), which makes
+  # our container exit immediately on startup instead of just being slow.
+  sudo systemctl stop postgresql > /dev/null 2>&1 || true
   docker run --rm -d -p 6379:6379 --name test_redis redis:alpine
   docker run -it --rm -d -p 7700:7700 --name test_meili getmeili/meilisearch:v0.28.0
   docker volume create classquiz_db_data
-  docker run --name classquiz_db -p 5432:5432 --rm -d -e POSTGRES_PASSWORD=mysecretpassword -v classquiz_db_data:/var/lib/postgresql/data -e POSTGRES_DB=classquiz postgres
+  docker run --name classquiz_db -p 5432:5432 -d -e POSTGRES_PASSWORD=mysecretpassword -v classquiz_db_data:/var/lib/postgresql/data -e POSTGRES_DB=classquiz postgres
   wait_for_postgres
   pipenv run alembic upgrade head
 }
 
 wait_for_postgres() {
   for i in $(seq 1 60); do
+    if ! docker inspect -f '{{.State.Running}}' classquiz_db 2>/dev/null | grep -q true; then
+      echo "classquiz_db container is not running; logs:" >&2
+      docker logs classquiz_db >&2
+      exit 1
+    fi
     if docker exec classquiz_db pg_isready -U postgres >/dev/null 2>&1; then
       echo "Postgres is ready (after ${i}s)"
       return 0

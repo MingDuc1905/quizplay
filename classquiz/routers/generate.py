@@ -2,6 +2,7 @@
 #  License, v. 2.0. If a copy of the MPL was not distributed with this
 #  file, You can obtain one at https://mozilla.org/MPL/2.0/.
 import asyncio
+import hashlib
 import uuid
 
 import bleach
@@ -22,7 +23,7 @@ from classquiz.ai_generate import (
 )
 from classquiz.auth import get_current_user
 from classquiz.cache import clear_cache_for_account
-from classquiz.config import settings, storage, ALLOWED_TAGS_FOR_QUIZ
+from classquiz.config import settings, storage, redis, ALLOWED_TAGS_FOR_QUIZ
 from classquiz.crypto import encrypt_secret, decrypt_secret
 from classquiz.db.models import Quiz, QuizQuestion, User
 from classquiz.limiter import limiter
@@ -145,8 +146,8 @@ async def generate_quiz_from_document(
     for f in files:
         if not f.filename.lower().endswith(ALLOWED_EXTENSIONS):
             raise HTTPException(status_code=400, detail="Only .pdf, .docx, .pptx and .xlsx files are supported")
-    if question_count < 1 or question_count > 30:
-        raise HTTPException(status_code=400, detail="question_count must be between 1 and 30")
+    if question_count < 1 or question_count > 100:
+        raise HTTPException(status_code=400, detail="question_count must be between 1 and 100")
     if question_type != "MIX" and question_type not in ALL_QUESTION_TYPES:
         raise HTTPException(status_code=400, detail="Invalid question_type")
     # Credentials are checked here - after the cheap request-shape checks
@@ -206,6 +207,17 @@ async def generate_quiz_from_document(
     if len(text.strip()) < 50:
         raise HTTPException(status_code=400, detail="Could not extract enough text from the file(s)")
 
+    # Regenerating from the exact same document(s) a second time used to
+    # just hand the AI the same material again, with no memory of what it
+    # already asked - so it would happily produce the same (or near-
+    # identical) questions every time. Key a short history of previously
+    # asked questions off a hash of the combined text, so a repeat
+    # generation is nudged to cover different ground instead.
+    text_hash = hashlib.sha256(text.encode("utf-8")).hexdigest()
+    history_key = f"generate:prev_questions:{text_hash}"
+    prev_questions_raw = await redis.lrange(history_key, 0, -1)
+    avoid_questions = [q for q in prev_questions_raw if q]
+
     try:
         raw_questions = await generate_questions(
             text,
@@ -217,6 +229,7 @@ async def generate_quiz_from_document(
             api_key=api_key,
             model=resolved_model,
             restrict_claude_model=is_shared_key,
+            avoid_questions=avoid_questions or None,
         )
     except RuntimeError as e:
         raise HTTPException(status_code=500, detail=str(e))
@@ -262,6 +275,15 @@ async def generate_quiz_from_document(
 
     if not questions:
         raise HTTPException(status_code=502, detail="AI did not return any valid questions")
+
+    new_question_texts = [q.question for q in questions if q.question]
+    if new_question_texts:
+        await redis.rpush(history_key, *new_question_texts)
+        # Keep the history bounded - only the most recent ~300 questions for
+        # this document are kept, which is already generous (new ones still
+        # get read back in full on the next regeneration, old ones age out).
+        await redis.ltrim(history_key, -300, -1)
+        await redis.expire(history_key, 60 * 60 * 24 * 90)
 
     quiz = Quiz(
         id=quiz_id,

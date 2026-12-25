@@ -115,7 +115,7 @@
 
 <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-5 w-full">
 	{#each quizzes as quiz, i}
-		<div class="bg-white dark:bg-gray-700 rounded-xl shadow-lg p-5 flex flex-col">
+		<div class="bg-white dark:bg-gray-700 rounded-xl shadow-lg p-5 flex flex-col min-w-0">
 			{#if quiz.cover_image}
 				<button
 					type="button"
@@ -132,13 +132,13 @@
 			{/if}
 			<button
 				type="button"
-				class="text-xl font-semibold text-left hover:underline mb-1"
+				class="text-xl font-semibold text-left hover:underline mb-1 break-words"
 				on:click={() => (preview_quiz = quiz)}
 			>
 				{@html quiz.title}
 			</button>
 			{#if quiz.description}
-				<p class="text-sm text-gray-500 line-clamp-2 mb-2">{@html quiz.description}</p>
+				<p class="text-sm text-gray-500 line-clamp-2 mb-2 break-words">{@html quiz.description}</p>
 			{/if}
 			<div class="flex items-center gap-2 text-sm text-gray-500 mb-4">
 				<span

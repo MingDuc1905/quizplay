@@ -306,7 +306,7 @@
 								id="question_count"
 								type="number"
 								min="1"
-								max="30"
+								max="100"
 								bind:value={question_count}
 								class="w-full p-2 rounded-lg border border-gray-400 bg-transparent"
 							/>

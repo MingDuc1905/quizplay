@@ -67,6 +67,14 @@
 		socket.emit('get_final_results', {});
 	};
 
+	const end_game = () => {
+		if (!window.confirm($t('play_page.confirm_end_game'))) {
+			return;
+		}
+		socket.emit('end_game', {});
+		window.location.href = '/dashboard';
+	};
+
 	socket.on('solutions', (_) => {
 		timer_res = '0';
 		clearInterval(timer_interval);
@@ -124,9 +132,12 @@
 		style="background: {bg_color ? bg_color : 'transparent'}"
 		class:text-black={bg_color}
 	>
-		<p class="mr-auto ml-0 col-start-1 col-end-1">
+		<p class="mr-auto ml-0 col-start-1 col-end-1 flex items-center gap-3">
 			{selected_question === -1 ? '0' : selected_question + 1}
 			/{quiz_data.questions.length}
+			<button on:click={end_game} class="admin-button bg-red-700 hover:bg-red-600"
+				>{$t('play_page.end_game')}
+			</button>
 		</p>
 		<div class="justify-self-end ml-auto mr-0 col-start-3 col-end-3">
 			{#if selected_question + 1 === quiz_data.questions.length && ((timer_res === '0' && question_results !== null) || quiz_data?.questions?.[selected_question]?.type === QuizQuestionType.SLIDE)}

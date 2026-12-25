@@ -571,6 +571,40 @@ async def kick_player(sid: str, data: dict):
     await sio.emit("kick", room=player_sid)
 
 
+@sio.event
+async def leave_game(sid: str, _data: dict):
+    """A player's own choice to quit mid-game (the "what if I want to stop
+    partway through" gap) - mirrors kick_player's cleanup, just triggered by
+    the player themselves instead of the host, and without the "you got
+    kicked" framing on their way out."""
+    session: dict = await sio.get_session(sid)
+    if session is None or session.get("admin"):
+        return
+    game_pin = session["game_pin"]
+    username = session["username"]
+    await redis.srem(f"game_session:{game_pin}:players", GamePlayer(username=username, sid=sid).json())
+    await redis.delete(f"game_session:{game_pin}:players:{username}")
+    sio.leave_room(sid, game_pin)
+    await sio.emit("player_left", {"username": username, "sid": sid}, room=f"admin:{game_pin}")
+
+
+@sio.event
+async def end_game(sid: str, _data: dict):
+    """The host's own choice to stop the game for everyone mid-play, rather
+    than just closing their tab and leaving every player's screen frozen
+    with no explanation."""
+    session: dict = await sio.get_session(sid)
+    if session is None or not session.get("admin"):
+        return
+    game_pin = session["game_pin"]
+    player_entries = await redis.smembers(f"game_session:{game_pin}:players")
+    for entry in player_entries:
+        player = GamePlayer.parse_raw(entry)
+        await sio.emit("game_ended", room=player.sid)
+        sio.leave_room(player.sid, game_pin)
+    await redis.delete(f"game_session:{game_pin}:players")
+
+
 class _RegisterAsRemoteInput(BaseModel):
     game_pin: str
     game_id: str

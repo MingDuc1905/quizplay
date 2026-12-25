@@ -112,6 +112,20 @@
 		Cookies.set('kicked', 'value', { expires: 1 });
 		window.location.reload();
 	});
+	socket.on('game_ended', () => {
+		preventReload = false;
+		window.alert($t('play_page.host_ended_game'));
+		window.location.href = '/';
+	});
+
+	const leave_game = () => {
+		if (!window.confirm($t('play_page.confirm_leave'))) {
+			return;
+		}
+		socket.emit('leave_game', {});
+		preventReload = false;
+		window.location.href = '/';
+	};
 	socket.on('final_results', (data) => {
 		final_results = data;
 	});
@@ -147,6 +161,15 @@
 	style="background: {bg_color ? bg_color : 'transparent'}"
 	class:text-black={bg_color}
 >
+	{#if gameMeta.started && gameData !== undefined && JSON.stringify(final_results) === JSON.stringify([null])}
+		<button
+			type="button"
+			class="fixed top-2 right-2 z-50 text-xs px-3 py-1.5 rounded-lg bg-black bg-opacity-40 text-white hover:bg-opacity-60 transition"
+			on:click={leave_game}
+		>
+			{$t('play_page.leave_game')}
+		</button>
+	{/if}
 	<div>
 		{#if !gameMeta.started && gameData === undefined}
 			<JoinGame {game_pin} bind:game_mode bind:username />

@@ -243,7 +243,12 @@ look for.
 
 
 def build_prompt(
-    text: str, difficulty: str, question_count: int, question_type: str, has_document_images: bool
+    text: str,
+    difficulty: str,
+    question_count: int,
+    question_type: str,
+    has_document_images: bool,
+    avoid_questions: list[str] | None = None,
 ) -> str:
     if question_type == "MIX":
         type_instructions = (
@@ -260,6 +265,16 @@ def build_prompt(
         " the most fitting one or a fallback."
     )
 
+    avoid_block = ""
+    if avoid_questions:
+        listed = "\n".join(f"- {q}" for q in avoid_questions)
+        avoid_block = f"""
+This same material was already used to generate a quiz before. Do NOT repeat any of the
+questions below (word-for-word or asking the same thing in different words) - cover other
+facts, angles or sections of the material instead:
+{listed}
+"""
+
     return f"""You are creating exam questions for university-level students, based ONLY on the
 study material given below. Difficulty: {difficulty} (university level: questions must require
 real understanding of the material, not just memorizing a single sentence).
@@ -267,6 +282,7 @@ real understanding of the material, not just memorizing a single sentence).
 Create exactly {question_count} questions. {type_instructions}
 Every question and every answer must be based on facts that literally appear in the material;
 never invent facts that are not in the text.
+{avoid_block}
 
 {shapes}
 {image_instructions}
@@ -302,12 +318,17 @@ async def _generate_with_gemini(prompt: str, api_key: str, model_name: str) -> s
     return response.text
 
 
-async def _generate_with_claude(prompt: str, api_key: str, model_name: str) -> str:
+async def _generate_with_claude(prompt: str, api_key: str, model_name: str, question_count: int = 10) -> str:
     client = anthropic.Anthropic(api_key=api_key)
+    # A fixed 4096 silently truncated the JSON response once question_count
+    # got much past ~15-20 questions (each one runs well over 100 tokens of
+    # JSON) - scale the budget with how many questions were actually asked
+    # for, capped at the model's real ceiling.
+    max_tokens = min(8192, 400 * question_count + 1024)
     response = await asyncio.to_thread(
         client.messages.create,
         model=model_name,
-        max_tokens=4096,
+        max_tokens=max_tokens,
         messages=[{"role": "user", "content": prompt}],
     )
     return "".join(block.text for block in response.content if block.type == "text")
@@ -323,6 +344,7 @@ async def generate_questions(
     api_key: str | None = None,
     model: str | None = None,
     restrict_claude_model: bool = True,
+    avoid_questions: list[str] | None = None,
 ) -> list[dict]:
     if question_type != "MIX" and question_type not in ALL_QUESTION_TYPES:
         raise ValueError(f"Unknown question_type: {question_type}")
@@ -331,7 +353,9 @@ async def generate_questions(
     if not api_key:
         raise RuntimeError(f"No {provider} API key available for this request")
 
-    prompt = build_prompt(text, difficulty, question_count, question_type, has_document_images)
+    prompt = build_prompt(
+        text, difficulty, question_count, question_type, has_document_images, avoid_questions
+    )
     if provider == "gemini":
         raw_text = await _generate_with_gemini(prompt, api_key, model or DEFAULT_GEMINI_MODEL)
     else:
@@ -342,7 +366,7 @@ async def generate_questions(
         # own cost to carry.
         if restrict_claude_model and model_name not in ALLOWED_CLAUDE_MODELS:
             raise ValueError(f"Unsupported Claude model: {model_name}")
-        raw_text = await _generate_with_claude(prompt, api_key, model_name)
+        raw_text = await _generate_with_claude(prompt, api_key, model_name, question_count)
 
     questions = _extract_json_array(raw_text)
     for q in questions:

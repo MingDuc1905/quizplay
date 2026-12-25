@@ -16,7 +16,11 @@
 	let selected_question = -1;
 
 	const get_quiz = async () => {
-		const res = await fetch(`/api/v1/quiz/get/public/${$page.url.searchParams.get('quiz_id')}`);
+		// /get/{id} (not /get/public/{id}) also lets the quiz's own owner
+		// practice it while it is still private - which is the normal case,
+		// since a self-generated quiz defaults to private and most people
+		// practicing it are testing themselves, not a public audience.
+		const res = await fetch(`/api/v1/quiz/get/${$page.url.searchParams.get('quiz_id')}`);
 		if (!res.ok) {
 			throw res.status;
 		}
@@ -40,9 +44,9 @@
 			{/key}
 		{/if}
 
-		<div class="grid grid-cols-2 h-fit px-20 mt-6 absolute bottom-0 w-full">
+		<div class="grid grid-cols-2 h-fit px-20 mt-6 absolute bottom-0 w-full pointer-events-none">
 			<button
-				class="flex justify-start transition-all disabled:opacity-60"
+				class="flex justify-start transition-all disabled:opacity-60 w-fit h-fit pointer-events-auto"
 				disabled={selected_question <= -1}
 				on:click={() => {
 					selected_question -= 1;
@@ -64,7 +68,7 @@
 				</svg>
 			</button>
 			<button
-				class="flex justify-end transition-all disabled:opacity-60"
+				class="flex justify-end transition-all disabled:opacity-60 w-fit h-fit justify-self-end pointer-events-auto"
 				disabled={selected_question >= quiz.questions.length - 1}
 				on:click={() => {
 					reload_q();

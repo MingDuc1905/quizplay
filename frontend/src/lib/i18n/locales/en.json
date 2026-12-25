@@ -162,7 +162,8 @@
         "note": "Note",
         "player_plural": "Players",
         "score": "Score",
-        "generate_with_ai": "Generate with AI"
+        "generate_with_ai": "Generate with AI",
+        "incorrect": "Incorrect"
     },
     "editor": {
         "time_in_seconds": "Time in seconds",
@@ -232,7 +233,16 @@
         "1st_place": "1st Place",
         "2nd_place": "2nd Place",
         "3rd place": "3rd Place",
-        "with_out_of": "with {{correct_questions}} out of {{total_question_count}}"
+        "with_out_of": "with {{correct_questions}} out of {{total_question_count}}",
+        "time_up": "Time's up!",
+        "waiting_for_results": "Waiting for the host to show results...",
+        "you_answered": "You answered:",
+        "no_answer_submitted": "You didn't submit an answer in time.",
+        "leave_game": "Leave game",
+        "confirm_leave": "Leave this game? You can rejoin with the same PIN if it is still running.",
+        "host_ended_game": "The host ended the game.",
+        "end_game": "End game",
+        "confirm_end_game": "End the game for everyone? All players will be disconnected."
     },
     "editor_page": {
         "add_an_answer": "Add an answer",
@@ -347,7 +357,8 @@
         "match_pairs": "Match pairs",
         "anagram": "Anagram",
         "wordsearch": "Wordsearch",
-        "fill_blank": "Fill blank"
+        "fill_blank": "Fill blank",
+        "match_pairs_hint": "Tap a left item, then its matching right item"
     },
     "difficulty": {
         "easy": "Easy",

@@ -69,13 +69,19 @@ async def get_quiz_from_id(quiz_id: str, user: User | None = Depends(get_current
     else:
         quiz = await Quiz.objects.get_or_none(id=quiz_id, user_id=user.id)
     if quiz is None:
-        public_quiz = await Quiz.objects.get_or_none(id=quiz_id, public=True)
+        public_quiz = await Quiz.objects.select_related("user_id").get_or_none(id=quiz_id, public=True)
         if public_quiz is None:
             return JSONResponse(status_code=404, content={"detail": "quiz not found"})
         else:
-            return public_quiz
+            return PublicQuizResponse(**public_quiz.dict())
     else:
-        return quiz
+        # Never select_related("user_id") and return the ormar model as-is
+        # here: User carries the password hash, TOTP secret, backup code and
+        # (encrypted) AI key, and a bare `quiz.user_id` relation would
+        # serialize all of it straight into this JSON response. The caller
+        # IS the owner in this branch, so their own already-authenticated
+        # `user` already has a safe username/id to attach.
+        return PublicQuizResponse(**{**quiz.dict(), "user_id": {"username": user.username, "id": user.id}})
 
 
 class PublicQuizResponseUser(BaseModel):

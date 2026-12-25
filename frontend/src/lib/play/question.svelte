@@ -431,44 +431,6 @@
 					</BrownButton>
 				</div>
 			</div>
-		{:else if question.type === QuizQuestionType.ABCD}
-			{#if solution === undefined}
-				<Spinner />
-			{:else}
-				<div class="grid grid-cols-2 gap-2 w-full p-4">
-					{#each solution.answers as answer}
-						{#if answer.right}
-							<button
-								class="text-3xl rounded-lg h-fit flex align-middle justify-center p-3 bg-green-600"
-								disabled
-								class:opacity-30={answer.answer !== selected_answer}
-								>{answer.answer}</button
-							>
-						{:else}
-							<button
-								class="text-3xl rounded-lg h-fit flex align-middle justify-center p-3 bg-red-500"
-								disabled
-								class:opacity-30={answer.answer !== selected_answer}
-								>{answer.answer}</button
-							>
-						{/if}
-					{/each}
-				</div>
-			{/if}
-		{:else if question.type === QuizQuestionType.RANGE}
-			{#if solution === undefined}
-				<Spinner />
-			{:else}
-				<p class="text-center">
-					Every number between {solution.answers.min_correct} and {solution.answers
-						.max_correct} was correct. You got {selected_answer}, so you have been
-					{#if solution.answers.min_correct <= parseInt(selected_answer) && parseInt(selected_answer) <= solution.answers.max_correct}
-						correct
-					{:else}
-						wrong.
-					{/if}
-				</p>
-			{/if}
 		{:else if question.type === QuizQuestionType.ORDER}
 			<!--			{#if solution === undefined}
 							<Spinner />
@@ -681,13 +643,59 @@
 				</div>
 			</div>
 		{/if}
-
-		<!--{:else if question.type === QuizQuestionType.VOTING}
-	{#await import('$lib/play/admin/voting_results.svelte')}
-		<Spinner />
-	{:then c}
-		<svelte:component this={c.default} bind:data={question_results}
-						  bind:question={quiz_data.questions[selected_question]} />
-	{/await}-->
+	{:else}
+		<!-- Time's up (or the host revealed solutions early) - every question
+		type lands here, even ones with no dedicated reveal view below, so the
+		player's screen is never just blank while they wait for the host to
+		move on. -->
+		<div class="flex flex-col items-center justify-center h-full gap-3 px-6 text-center">
+			{#if question.type === QuizQuestionType.ABCD}
+				{#if solution === undefined}
+					<Spinner />
+				{:else}
+					<div class="grid grid-cols-2 gap-2 w-full p-4">
+						{#each solution.answers as answer}
+							<button
+								class="text-3xl rounded-lg h-fit flex align-middle justify-center p-3"
+								class:bg-green-600={answer.right}
+								class:bg-red-500={!answer.right}
+								disabled
+								class:opacity-30={answer.answer !== selected_answer}
+								>{answer.answer}</button
+							>
+						{/each}
+					</div>
+				{/if}
+			{:else if question.type === QuizQuestionType.RANGE}
+				{#if solution === undefined}
+					<Spinner />
+				{:else}
+					<p class="text-center">
+						Every number between {solution.answers.min_correct} and {solution.answers
+							.max_correct} was correct. You got {selected_answer}, so you have been
+						{#if solution.answers.min_correct <= parseInt(selected_answer) && parseInt(selected_answer) <= solution.answers.max_correct}
+							correct
+						{:else}
+							wrong.
+						{/if}
+					</p>
+				{/if}
+			{:else}
+				<p class="text-2xl">{$t('play_page.time_up')}</p>
+				<p class="text-gray-500">{$t('play_page.waiting_for_results')}</p>
+				{#if selected_answer !== undefined}
+					<p class="text-sm text-gray-400">
+						{$t('play_page.you_answered')}
+						{#if question.type === QuizQuestionType.TEXT}
+							{text_input}
+						{:else if question.type === QuizQuestionType.ANAGRAM}
+							{anagram_input}
+						{/if}
+					</p>
+				{:else}
+					<p class="text-sm text-gray-400">{$t('play_page.no_answer_submitted')}</p>
+				{/if}
+			{/if}
+		</div>
 	{/if}
 </div>

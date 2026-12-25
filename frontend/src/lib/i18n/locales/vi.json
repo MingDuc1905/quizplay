@@ -162,7 +162,8 @@
         "note": "Ghi chú",
         "player_plural": "Người chơi",
         "score": "Điểm",
-        "generate_with_ai": "Tạo bằng AI"
+        "generate_with_ai": "Tạo bằng AI",
+        "incorrect": "Sai"
     },
     "editor": {
         "time_in_seconds": "Thời gian (giây)",
@@ -232,7 +233,16 @@
         "1st_place": "Hạng 1",
         "2nd_place": "Hạng 2",
         "3rd place": "Hạng 3",
-        "with_out_of": "với {{correct_questions}} trên {{total_question_count}} câu"
+        "with_out_of": "với {{correct_questions}} trên {{total_question_count}} câu",
+        "time_up": "Hết giờ!",
+        "waiting_for_results": "Đang chờ người chủ trì hiện kết quả...",
+        "you_answered": "Bạn đã trả lời:",
+        "no_answer_submitted": "Bạn chưa kịp trả lời.",
+        "leave_game": "Rời trò chơi",
+        "confirm_leave": "Rời khỏi trò chơi này? Bạn có thể vào lại bằng PIN nếu trò chơi vẫn đang diễn ra.",
+        "host_ended_game": "Người chủ trì đã kết thúc trò chơi.",
+        "end_game": "Kết thúc",
+        "confirm_end_game": "Kết thúc trò chơi cho tất cả mọi người? Mọi người chơi sẽ bị ngắt kết nối."
     },
     "editor_page": {
         "add_an_answer": "Thêm đáp án",
@@ -347,7 +357,8 @@
         "match_pairs": "Nối cặp",
         "anagram": "Sắp xếp chữ cái",
         "wordsearch": "Tìm từ",
-        "fill_blank": "Điền vào chỗ trống"
+        "fill_blank": "Điền vào chỗ trống",
+        "match_pairs_hint": "Chạm vào 1 mục bên trái, rồi mục bên phải tương ứng"
     },
     "difficulty": {
         "easy": "Dễ",

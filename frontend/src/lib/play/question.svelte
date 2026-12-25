@@ -131,6 +131,35 @@
 		selectAnswer(anagram_input);
 	};
 
+	// Answers only ever store the plain word (AnagramEditorPart.svelte saves
+	// {answer, case_sensitive}, nothing else) - there's no stored "scrambled"
+	// field, so it has to be scrambled here, once, not recomputed on every
+	// reactive re-render (that would re-shuffle the letters as the player types).
+	const shuffle_letters = (word: string): string => {
+		// A shuffle that happens to equal the original word gives the answer
+		// away for free - retry a few times (skipped for an all-identical-
+		// letter word like "AAAA", which can never shuffle to anything else).
+		const all_same = [...word].every((c) => c === word[0]);
+		for (let attempt = 0; attempt < 10; attempt++) {
+			const letters = word.split('');
+			for (let i = letters.length - 1; i > 0; i--) {
+				const j = Math.floor(Math.random() * (i + 1));
+				[letters[i], letters[j]] = [letters[j], letters[i]];
+			}
+			const shuffled = letters.join('');
+			if (all_same || shuffled !== word) return shuffled;
+		}
+		return word;
+	};
+	let anagram_scrambled = '';
+	if (question.type === QuizQuestionType.ANAGRAM) {
+		// The live game's set_question_number event already carries a
+		// server-scrambled answers[0].scrambled (socket_server/__init__.py) -
+		// only compute one here as a fallback for a path that doesn't go
+		// through that event (e.g. a host/editor preview of the question).
+		anagram_scrambled = question.answers[0].scrambled ?? shuffle_letters(question.answers[0].answer);
+	}
+
 	let fill_blank_inputs: string[] = [];
 	if (question.type === QuizQuestionType.FILL_BLANK) {
 		fill_blank_inputs = question.answers.map(() => '');
@@ -565,7 +594,7 @@
 		{:else if question.type === QuizQuestionType.ANAGRAM}
 			<div class="flex flex-col w-full h-full gap-6 px-4 py-6 items-center">
 				<div class="flex gap-2 flex-wrap justify-center">
-					{#each question.answers[0].scrambled.split('') as letter}
+					{#each anagram_scrambled.split('') as letter}
 						<span
 							class="w-10 h-10 flex items-center justify-center rounded-lg text-xl font-bold uppercase"
 							style="background-color: #6c5ce7; color: white"

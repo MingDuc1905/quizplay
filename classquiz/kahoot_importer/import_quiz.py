@@ -12,7 +12,7 @@ from aiohttp import ClientSession
 from classquiz.config import settings, storage, meilisearch, ALLOWED_TAGS_FOR_QUIZ
 from classquiz.db.models import Quiz, ABCDQuizAnswer, QuizQuestion, User
 from classquiz.kahoot_importer.get import get as get_quiz
-from classquiz.helpers import get_meili_data
+from classquiz.helpers import get_meili_data, safe_meilisearch_call
 
 settings = settings()
 
@@ -35,8 +35,6 @@ async def import_quiz(quiz_id: str, user: User) -> Quiz | str:
         return "quiz not found"
     quiz_questions: list[dict] = []
     quiz_id = uuid.uuid4()
-    meilisearch.delete_index(settings.meilisearch_index)
-    meilisearch.create_index(settings.meilisearch_index)
 
     for q in quiz.kahoot.questions:
         answers: list[ABCDQuizAnswer] = []
@@ -78,5 +76,6 @@ async def import_quiz(quiz_id: str, user: User) -> Quiz | str:
         cover_image=cover,
         kahoot_id=uuid.UUID(kahoot_quiz_id),
     )
-    meilisearch.index(settings.meilisearch_index).add_documents([await get_meili_data(quiz_data)])
+    meili_doc = await get_meili_data(quiz_data)
+    await safe_meilisearch_call(lambda: meilisearch.index(settings.meilisearch_index).add_documents([meili_doc]))
     return await quiz_data.save()

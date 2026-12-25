@@ -260,6 +260,34 @@
 								<svelte:component this={c.default} bind:question />
 							</div>
 						{/await}
+					{:else if question.type === QuizQuestionType.MATCH_PAIRS}
+						<ul class="flex flex-col gap-2 m-4 p-6">
+							{#each question.answers as answer}
+								<li
+									class="p-1 rounded-lg py-3 dark:bg-gray-500 bg-gray-300 flex justify-center gap-4"
+								>
+									<span>{answer.left}</span>
+									<span>&harr;</span>
+									<span>{answer.right}</span>
+								</li>
+							{/each}
+						</ul>
+					{:else if question.type === QuizQuestionType.ANAGRAM || question.type === QuizQuestionType.FILL_BLANK}
+						<div class="grid grid-cols-2 gap-4 m-4 p-6">
+							{#each question.answers as answer}
+								<div class="p-1 rounded-lg py-4 dark:bg-gray-500 bg-gray-300">
+									<h4 class="text-center">{answer.answer}</h4>
+								</div>
+							{/each}
+						</div>
+					{:else if question.type === QuizQuestionType.WORDSEARCH}
+						<ul class="flex flex-row flex-wrap gap-2 m-4 p-6 justify-center">
+							{#each question.answers as answer}
+								<li class="p-1 px-3 rounded-lg py-2 dark:bg-gray-500 bg-gray-300">
+									{answer.word}
+								</li>
+							{/each}
+						</ul>
 					{/if}
 				</div>
 			</CollapsSection>

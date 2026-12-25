@@ -18,6 +18,7 @@ from jose import jwt, JWTError
 
 from classquiz import oauth
 from classquiz.helpers.avatar import gzipped_user_avatar
+from classquiz.helpers import safe_meilisearch_call
 from classquiz.limiter import limiter
 import base64
 from classquiz.oauth.authenticate_user import rememberme_check, log_user_in
@@ -276,7 +277,10 @@ class DeleteUserInput(BaseModel):
 
 @router.delete("/me")
 async def delete_user_account(input_data: DeleteUserInput, user: User = Depends(get_current_user)):
-    if not await verify_password_async(input_data.password, user.password):
+    # OAuth-only accounts have no password to check against (verifying
+    # against None crashes argon2 with a TypeError) - the session cookie
+    # that got them past get_current_user is already their authentication.
+    if user.password is not None and not await verify_password_async(input_data.password, user.password):
         raise HTTPException(status_code=400, detail="Incorrect password")
     user = await User.objects.filter(id=user.id).get_or_none()
     await UserSession.objects.filter(user=user).delete()
@@ -286,7 +290,9 @@ async def delete_user_account(input_data: DeleteUserInput, user: User = Depends(
         if quiz.public:
             quizzes_to_delete.append(str(quiz.id))
     if len(quizzes_to_delete) > 0:
-        meilisearch.index(settings.meilisearch_index).delete_documents(quizzes_to_delete)
+        await safe_meilisearch_call(
+            lambda: meilisearch.index(settings.meilisearch_index).delete_documents(quizzes_to_delete)
+        )
     await Quiz.objects.filter(user_id=user).delete()
     await User.objects.filter(id=user.id).delete()
     await clear_cache_for_account(user)

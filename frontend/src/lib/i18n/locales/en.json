@@ -198,7 +198,11 @@
         "side_import_kahoot": "On this side you can import quizzes, which live on Kahoot!.",
         "classquiz_quiz": "A QuizPlay-Quiz",
         "upload_file_ending": "Upload the file ending in .cqa",
-        "this_side_classquiz": "On this side you can import quizzes, which were exported from QuizPlay."
+        "this_side_classquiz": "On this side you can import quizzes, which were exported from QuizPlay.",
+        "import_failed_title": "Import failed",
+        "kahoot_unsupported_body": "This quiz isn't (yet) supported!",
+        "kahoot_unknown_error_body": "Unknown error while importing the quiz!",
+        "file_import_failed_body": "Something went wrong!"
     },
     "admin_page": {
         "already_registered_as_admin": "There is already an admin registered for this game.",

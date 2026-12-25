@@ -15,7 +15,8 @@
 
 	let url_valid = false;
 	let kahoot_regex = /^https:\/\/create\.kahoot\.it\/details\/([a-zA-Z-\d]{36})\/?$/;
-	let is_loading = false;
+	let kahoot_loading = false;
+	let file_loading = false;
 
 	$: url_valid = kahoot_regex.test(url_input);
 
@@ -23,7 +24,7 @@
 		if (!url_valid) {
 			return;
 		}
-		is_loading = true;
+		kahoot_loading = true;
 		const regex_res = kahoot_regex.exec(url_input);
 		const res = await fetch(`/api/v1/quiz/import/${regex_res[1]}`, {
 			method: 'POST',
@@ -37,21 +38,21 @@
 		} else if (res.status === 400) {
 			alertModal.set({
 				open: true,
-				title: 'Import failed',
-				body: "This quiz isn't (yet) supported!"
+				title: $t('import_page.import_failed_title'),
+				body: $t('import_page.kahoot_unsupported_body')
 			});
 		} else {
 			alertModal.set({
 				open: true,
-				title: 'Import failed',
-				body: 'Unknown error while importing the quiz!'
+				title: $t('import_page.import_failed_title'),
+				body: $t('import_page.kahoot_unknown_error_body')
 			});
 		}
-		is_loading = false;
+		kahoot_loading = false;
 	};
 
 	const file_submit = async () => {
-		is_loading = true;
+		file_loading = true;
 		const formdata = new FormData();
 		formdata.append('file', file_input[0]);
 		const res = await fetch('/api/v1/eximport/', {
@@ -63,14 +64,12 @@
 		} else {
 			alertModal.set({
 				open: true,
-				title: 'Import failed',
-				body: 'Something went wrong!'
+				title: $t('import_page.import_failed_title'),
+				body: $t('import_page.file_import_failed_body')
 			});
 		}
-		is_loading = false;
+		file_loading = false;
 	};
-
-	$: console.log(file_input);
 </script>
 
 <svelte:head>
@@ -149,10 +148,10 @@
 
 								<button
 									class="px-4 py-2 leading-5 text-white transition-colors duration-200 transform bg-gray-700 rounded hover:bg-gray-600 focus:outline-none disabled:cursor-not-allowed disabled:opacity-50"
-									disabled={!url_valid || is_loading}
+									disabled={!url_valid || kahoot_loading}
 									type="submit"
 								>
-									{#if is_loading}
+									{#if kahoot_loading}
 										<svg
 											class="h-4 w-4 animate-spin mx-auto"
 											viewBox="3 3 18 18"
@@ -200,10 +199,10 @@
 
 								<button
 									class="px-4 py-2 leading-5 text-white transition-colors duration-200 transform bg-gray-700 rounded hover:bg-gray-600 focus:outline-none disabled:cursor-not-allowed disabled:opacity-50"
-									disabled={!file_input || is_loading}
+									disabled={!file_input || file_loading}
 									type="submit"
 								>
-									{#if is_loading}
+									{#if file_loading}
 										<svg
 											class="h-4 w-4 animate-spin mx-auto"
 											viewBox="3 3 18 18"

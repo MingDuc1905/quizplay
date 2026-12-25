@@ -198,7 +198,11 @@
         "side_import_kahoot": "Trang này cho phép bạn nhập bộ câu hỏi từ Kahoot!.",
         "classquiz_quiz": "Một bộ câu hỏi QuizPlay",
         "upload_file_ending": "Tải lên file có đuôi .cqa",
-        "this_side_classquiz": "Trang này cho phép bạn nhập bộ câu hỏi đã xuất từ QuizPlay."
+        "this_side_classquiz": "Trang này cho phép bạn nhập bộ câu hỏi đã xuất từ QuizPlay.",
+        "import_failed_title": "Nhập quiz thất bại",
+        "kahoot_unsupported_body": "Quiz này chưa được hỗ trợ!",
+        "kahoot_unknown_error_body": "Có lỗi không xác định khi nhập quiz!",
+        "file_import_failed_body": "Đã có lỗi xảy ra!"
     },
     "admin_page": {
         "already_registered_as_admin": "Đã có một quản trị viên đăng ký cho trò chơi này.",

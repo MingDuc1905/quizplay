@@ -23,6 +23,11 @@ const CSP =
 	"img-src 'self' data: https:; " +
 	"font-src 'self' data:; " +
 	"connect-src 'self'; " +
+	// The final-results confetti (canvas-confetti, useWorker: true) renders
+	// through a blob: worker for performance - without this, it falls back
+	// to script-src, which doesn't allow blob:, and the celebration just
+	// silently doesn't play.
+	"worker-src 'self' blob:; " +
 	"frame-ancestors 'none'; " +
 	"object-src 'none'; " +
 	"base-uri 'self'; " +

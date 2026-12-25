@@ -537,13 +537,19 @@ async def get_export_token(sid: str):
 
 @sio.event
 async def pause_game(sid: str, _data: dict):
-    """Freeze the question timer for every client (host included) - each
-    client's own countdown just stops ticking on this event and resumes on
-    game_resumed, so there is no server-side clock to track here."""
+    """Freeze the question timer for every client (host included). Scoring
+    is based on wall-clock elapsed time since game:{pin}:current_time (see
+    submit_answer), so a pause has to be tracked server-side too - otherwise
+    every second spent paused silently counts against the player's answer
+    speed, and a long pause can even zero out an otherwise-correct answer."""
     session: dict = await sio.get_session(sid)
     if session is None or not session.get("admin"):
         return
-    await sio.emit("game_paused", {}, room=session["game_pin"])
+    game_pin = session["game_pin"]
+    if await redis.get(f"game:{game_pin}:paused_at") is not None:
+        return
+    await redis.set(f"game:{game_pin}:paused_at", datetime.now().isoformat(), ex=7200)
+    await sio.emit("game_paused", {}, room=game_pin)
 
 
 @sio.event
@@ -551,7 +557,20 @@ async def resume_game(sid: str, _data: dict):
     session: dict = await sio.get_session(sid)
     if session is None or not session.get("admin"):
         return
-    await sio.emit("game_resumed", {}, room=session["game_pin"])
+    game_pin = session["game_pin"]
+    paused_at_raw = await redis.get(f"game:{game_pin}:paused_at")
+    if paused_at_raw is not None:
+        paused_at = datetime.fromisoformat(paused_at_raw)
+        pause_duration = datetime.now() - paused_at
+        current_time_raw = await redis.get(f"game:{game_pin}:current_time")
+        if current_time_raw is not None:
+            # Push the question's "started at" timestamp forward by however
+            # long it was paused, so submit_answer's elapsed-time scoring
+            # doesn't penalize players for time spent paused.
+            new_current_time = datetime.fromisoformat(current_time_raw) + pause_duration
+            await redis.set(f"game:{game_pin}:current_time", new_current_time.isoformat(), ex=7200)
+        await redis.delete(f"game:{game_pin}:paused_at")
+    await sio.emit("game_resumed", {}, room=game_pin)
 
 
 @sio.event

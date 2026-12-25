@@ -67,7 +67,7 @@
 	<p>At first, clone the repo:</p>
 
 	<pre><code class="language-bash"
-			>git clone https://github.com/mawoka-myblock/classquiz && cd QuizPlay</code
+			>git clone https://github.com/MingDuc1905/quizplay && cd quizplay</code
 		></pre>
 	<p>
 		Now, you'll configure your frontend. You'll have to change the following in <code

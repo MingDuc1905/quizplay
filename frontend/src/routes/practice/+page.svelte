@@ -32,6 +32,10 @@
 	};
 </script>
 
+<svelte:head>
+	<title>QuizPlay - Practice</title>
+</svelte:head>
+
 {#await get_quiz()}
 	<Spinner />
 {:then q}

@@ -43,7 +43,7 @@
 	<ul>
 		<li>
 			Clone the repo:
-			<pre><code>git clone https://github.com/mawoka-myblock/QuizPlay</code></pre>
+			<pre><code>git clone https://github.com/MingDuc1905/quizplay</code></pre>
 		</li>
 		<li>
 			Install the dependencies

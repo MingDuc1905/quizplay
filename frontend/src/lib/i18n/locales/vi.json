@@ -48,7 +48,8 @@
         "download_quizzes": "Tải bộ câu hỏi",
         "download_quizzes_content": "Quiz có thể tải về thành 1 file và nhập lại sau, hoặc trên tài khoản khác.",
         "community_driven": "Chế độ tự luyện tập",
-        "community_driven_content": "Thích tự học một mình? Chế độ Luyện tập cho phép bạn chơi bất kỳ quiz nào theo tốc độ riêng, không cần host hay người chơi khác."
+        "community_driven_content": "Thích tự học một mình? Chế độ Luyện tập cho phép bạn chơi bất kỳ quiz nào theo tốc độ riêng, không cần host hay người chơi khác.",
+        "how_it_works": "QuizPlay hoạt động như thế nào?"
     },
     "overview_page": {
         "created_at": "Tạo lúc",
@@ -69,7 +70,20 @@
         "greeting": "Rất vui được gặp bạn!",
         "create_account": "Tạo tài khoản",
         "forgot_password?": "Quên mật khẩu?",
-        "already_have_account?": "Đã có tài khoản?"
+        "already_have_account?": "Đã có tài khoản?",
+        "confirm_password": "Xác nhận mật khẩu",
+        "account_exists_title": "Tài khoản đã tồn tại",
+        "unexpected_error_title": "Lỗi không xác định",
+        "signup_success_title": "Đăng ký thành công",
+        "wrong_email_title": "Email không hợp lệ",
+        "account_exists_body": "Đã có tài khoản dùng email này.",
+        "wrong_email_body": "Không thể dùng email này.",
+        "unexpected_error_body": "Đã có lỗi xảy ra. Vui lòng thử lại.",
+        "signup_success_body": "Đăng ký thành công! Vui lòng kiểm tra hộp thư để xác nhận email.",
+        "read_privacy_policy_prefix": "Tôi đã đọc",
+        "privacy_policy": "Chính sách bảo mật",
+        "agree_to_tos_prefix": "Tôi đồng ý với",
+        "tos": "Điều khoản dịch vụ"
     },
     "login_page": {
         "welcome_back": "Chào mừng trở lại.",
@@ -163,7 +177,9 @@
         "player_plural": "Người chơi",
         "score": "Điểm",
         "generate_with_ai": "Tạo bằng AI",
-        "incorrect": "Sai"
+        "incorrect": "Sai",
+        "home": "Trang chủ",
+        "go_to_dashboard": "Đến Bảng điều khiển"
     },
     "editor": {
         "time_in_seconds": "Thời gian (giây)",
@@ -196,7 +212,8 @@
         "start_by_showing_first_question": "Bắt đầu bằng cách hiện câu hỏi đầu tiên.",
         "no_answers": "Không có đáp án!",
         "stop_time": "Dừng thời gian",
-        "save_results": "Lưu kết quả"
+        "save_results": "Lưu kết quả",
+        "waiting_for_players": "Đang chờ ít nhất 1 người chơi tham gia"
     },
     "password_reset_page": {
         "reset_password": "Đặt lại mật khẩu"
@@ -378,5 +395,8 @@
         "copy_link": "Sao chép link chia sẻ",
         "link_copied": "Đã sao chép link",
         "view_on_kahoot": "Xem trên Kahoot!"
+    },
+    "remote_page": {
+        "no_game_pin": "Không có mã PIN trò chơi. Hãy bắt đầu một trò chơi từ Bảng điều khiển và dùng liên kết \"Vào làm điều khiển từ xa\"."
     }
 }

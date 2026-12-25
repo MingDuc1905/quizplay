@@ -127,9 +127,16 @@
 	};
 
 	const getFormattedUserAgent = (userAgent: string): string => {
+		if (!userAgent) {
+			return 'Unknown device';
+		}
 		const parser = new UAParser(userAgent);
 		const result = parser.getResult();
-		return `${result.browser.name} ${result.browser.version} (${result.os.name})`;
+		if (!result.browser.name) {
+			return 'Unknown device';
+		}
+		const browser = `${result.browser.name}${result.browser.version ? ' ' + result.browser.version : ''}`;
+		return result.os.name ? `${browser} (${result.os.name})` : browser;
 	};
 
 	const checkLocation = async (session_ip: string) => {

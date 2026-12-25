@@ -12,11 +12,18 @@
 	export let data: PageData;
 </script>
 
+<svelte:head>
+	<title>QuizPlay - Results</title>
+</svelte:head>
+
 <div class="w-full">
 	<div class="flex justify-center w-full">
 		<div class="w-11/12 m-auto">
 			{#if data.results.length === 0}
-				<p class="text-center text-3xl mt-8">{$t('results_page.no_results_so_far')}</p>
+				<div class="text-center mt-8 flex flex-col items-center gap-4">
+					<p class="text-3xl">{$t('results_page.no_results_so_far')}</p>
+					<a href="/dashboard" class="action-button w-fit">{$t('words.go_to_dashboard')}</a>
+				</div>
 			{:else}
 				<table class="w-full">
 					<tr class="border-b-2 dark:border-gray-500 text-left border-gray-300">

@@ -48,7 +48,8 @@
         "download_quizzes": "Download Quizzes",
         "download_quizzes_content": "Quizzes can be downloaded as one file and imported again later, or on another account.",
         "community_driven": "Self-Test Practice Mode",
-        "community_driven_content": "Prefer to study solo? Practice mode lets you play any of your quizzes at your own pace, no host or other players needed."
+        "community_driven_content": "Prefer to study solo? Practice mode lets you play any of your quizzes at your own pace, no host or other players needed.",
+        "how_it_works": "How does QuizPlay even work?"
     },
     "overview_page": {
         "created_at": "Created at",
@@ -69,7 +70,20 @@
         "greeting": "Nice to meet you!",
         "create_account": "Create account",
         "forgot_password?": "Forgot password?",
-        "already_have_account?": "Already have an account?"
+        "already_have_account?": "Already have an account?",
+        "confirm_password": "Confirm password",
+        "account_exists_title": "Account already exists",
+        "unexpected_error_title": "Unexpected error",
+        "signup_success_title": "Signed up successfully",
+        "wrong_email_title": "Invalid email",
+        "account_exists_body": "An account with that email address already exists.",
+        "wrong_email_body": "That email address could not be used.",
+        "unexpected_error_body": "Something went wrong. Please try again.",
+        "signup_success_body": "You signed up successfully! Please check your mailbox to confirm your email address.",
+        "read_privacy_policy_prefix": "I've read the",
+        "privacy_policy": "Privacy policy",
+        "agree_to_tos_prefix": "I agree to the",
+        "tos": "Terms of Service"
     },
     "login_page": {
         "welcome_back": "Welcome back.",
@@ -163,7 +177,9 @@
         "player_plural": "Players",
         "score": "Score",
         "generate_with_ai": "Generate with AI",
-        "incorrect": "Incorrect"
+        "incorrect": "Incorrect",
+        "home": "Home",
+        "go_to_dashboard": "Go to Dashboard"
     },
     "editor": {
         "time_in_seconds": "Time in seconds",
@@ -196,7 +212,8 @@
         "start_by_showing_first_question": "Start by showing the first question.",
         "no_answers": "No answers!",
         "stop_time": "Stop time",
-        "save_results": "Save results"
+        "save_results": "Save results",
+        "waiting_for_players": "Waiting for at least one player to join"
     },
     "password_reset_page": {
         "reset_password": "Reset password"
@@ -378,5 +395,8 @@
         "copy_link": "Copy share link",
         "link_copied": "Link copied",
         "view_on_kahoot": "View on Kahoot!"
+    },
+    "remote_page": {
+        "no_game_pin": "No game PIN was given. Start a game from your Dashboard and use its \"Join as remote\" link."
     }
 }

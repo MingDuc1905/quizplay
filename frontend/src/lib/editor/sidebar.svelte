@@ -90,7 +90,7 @@
 		});*/
 </script>
 
-<div class="h-screen border-r-2 pt-6 px-6 overflow-scroll">
+<div class="max-h-[50vh] md:max-h-none md:h-screen border-b-2 md:border-b-0 md:border-r-2 pt-6 px-6 overflow-scroll">
 	<div
 		class="bg-white shadow rounded-lg h-40 p-2 mb-6 hover:cursor-pointer drop-shadow-2xl border border-gray-500 dark:bg-gray-600 transition"
 		bind:this={propertyCard}
@@ -339,6 +339,14 @@
 							</span>
 						{/each}
 					</div>
+				{/if}
+			{:else if question.type === QuizQuestionType.ORDER}
+				{#if Array.isArray(question.answers)}
+					<ol class="text-sm p-0.5 list-decimal list-inside">
+						{#each question.answers as a}
+							<li class="truncate">{a.answer || '...'}</li>
+						{/each}
+					</ol>
 				{/if}
 			{:else if question.type === QuizQuestionType.SLIDE}
 				<p>Slide!</p>

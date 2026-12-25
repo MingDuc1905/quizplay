@@ -5,58 +5,21 @@
   -->
 <svelte:head>
 	<title>QuizPlay/docs - Attribution</title>
-	<meta name="description" content="People who helped making with QuizPlay." />
+	<meta name="description" content="Open-source attribution for QuizPlay." />
 </svelte:head>
 <article
 	class="prose prose-sm sm:prose lg:prose-lg xl:prose-xl mx-auto mt-10 prose-slate px-4 dark:prose-invert"
 >
-	<h1>People</h1>
-	<h2>Contributors</h2>
-	<p>People who contributed to the code on GitHub directly</p>
-	<ul>
-		<li>
-			<a href="https://github.com/Dynnammo">Dynnammo</a>
-		</li>
-	</ul>
-	<h2>Helpers</h2>
-	<p>People who helped through issues (at least 2), tips, etc</p>
-	<ul>
-		<li>
-			<a href="https://github.com/adeekshith">Deekshith</a>
-		</li>
-	</ul>
-	<h2>Translators</h2>
+	<h1>Attribution</h1>
 	<p>
-		People who translated QuizPlay on <a href="https://translate.mawoka.eu/engage/classquiz/"
-			>Weblate</a
-		> or directly.
+		QuizPlay is built on top of <a href="https://github.com/mawoka-myblock/ClassQuiz"
+			>ClassQuiz</a
+		>, an open-source project released under the Mozilla Public License 2.0. QuizPlay is an
+		independently modified and operated fork - it is not affiliated with, endorsed by, or
+		supported by the original ClassQuiz project or its maintainers.
 	</p>
-	<ul>
-		<li>
-			<a href="https://github.com/liimee">liimee</a> (Indonesian)
-		</li>
-		<li>
-			<a href="https://github.com/Dynnammo">Dynnammo</a> (French)
-		</li>
-		<li>
-			<a href="https://github.com/ahmetlii">Ahmet</a> (Turkish)
-		</li>
-		<li>
-			<a href="https://github.com/jmontane">Joan Montané</a> (Catalan)
-		</li>
-		<li>
-			<a href="https://github.com/maxmasetti">Max</a> (Italian)
-		</li>
-		<li>
-			<a href="https://github.com/RicoLaaa">RicoLaaa</a> (Spanish)
-		</li>
-	</ul>
-
-	<p><i>...Maybe you?</i></p>
-
-	<h1>Rules</h1>
 	<p>
-		If you are listed once here, you're a part of QuizPlay, forever! <br />
-		You can also be listed in more categories.
+		In keeping with the MPL-2.0, the source of any file originally from ClassQuiz that QuizPlay
+		has modified remains available, with its changes disclosed.
 	</p>
 </article>

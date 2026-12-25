@@ -41,6 +41,9 @@
 		<div class="pl-2">
 			{#if data.user.username === undefined}
 				<h2 class="text-4xl text-center p-4">User not found</h2>
+			<div class="flex justify-center">
+				<a href="/" class="action-button">{$t('words.home')}</a>
+			</div>
 			{:else}
 				<div class="flex justify-center">
 					<img src={`/api/v1/users/avatar/${data.user.id}`} alt="profile" />

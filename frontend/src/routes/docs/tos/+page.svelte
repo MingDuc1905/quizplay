@@ -49,7 +49,7 @@
 		<i>I hope you understand what I mean.</i> 😇
 	</p>
 	<h2>How to report illegal content</h2>
-	<p>You have to report illegal content by writing an email to report@mawoka.eu</p>
+	<p>Please report illegal content by opening an issue on <a href="https://github.com/MingDuc1905/quizplay/issues">the project's GitHub repository</a>.</p>
 	<h2>The rights of the admin</h2>
 	<p>
 		The admin is allowed to publish <b>ANY</b> data provided by the user, although the admin
@@ -60,10 +60,7 @@
 	</p>
 	<h2>The rights of the user</h2>
 	<p>
-		You can request the deletion of your data at any time by writing an email to
-		deleteme@mawoka.eu. Please include the email you registered with on QuizPlay, and, if
-		possible, a prove that you are the owner of the account, by, eg., writing the email with the
-		email-address which is associated with your QuizPlay-account.
+		You can delete your account and all of your data at any time from your account settings page.
 	</p>
 
 	<h2>Final Words</h2>
@@ -72,8 +69,8 @@
 		happens if data should be stolen and published? i don't run this platform to get insulted
 		for publishing (personal) data, so I just make sure you're fine with that! Of course, I'll
 		try to not publish any data, delete any content without a reason, etc, but I could. If you
-		still got any questions, please contact me at <a href="https://mawoka.eu/contact"
-			>mawoka.eu/contact</a
+		still got any questions, please open an issue on <a href="https://github.com/MingDuc1905/quizplay/issues"
+			>the project's GitHub repository</a
 		>
 	</p>
 </article>

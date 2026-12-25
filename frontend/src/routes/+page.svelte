@@ -9,8 +9,7 @@
 	import Footer from '$lib/footer.svelte';
 	import WebPOpenGraph from '$lib/assets/landing/opengraph-home.webp';
 	import JpgOpenGraph from '$lib/assets/landing/opengraph-home.jpg';
-	import Newsletter from '$lib/landing/newsletter.svelte';
-	import { fly, fade } from 'svelte/transition';
+	import { fade } from 'svelte/transition';
 
 	/*	import LandingPromo from '$lib/landing/landing-promo.svelte';*/
 
@@ -20,7 +19,6 @@
 	import SelectScreenshot from '$lib/assets/landing_new/select.webp';
 	import ResultScreenshot from '$lib/assets/landing_new/result.webp';
 	import WinnersScreenshot from '$lib/assets/landing_new/winners.webp';
-	import { onMount } from 'svelte';
 
 	const { t } = getLocalization();
 
@@ -35,12 +33,6 @@
 			const response = await fetch('/api/v1/stats/combined');
 			return await response.json();
 		};*/
-	let newsletterModalOpen;
-	onMount(() => {
-		const ls = localStorage.getItem('newsletter');
-		newsletterModalOpen = ls === null;
-	});
-
 	// eslint-disable-next-line no-unused-vars
 	enum SelectedCreateThing {
 		// eslint-disable-next-line no-unused-vars
@@ -124,29 +116,17 @@
 <svelte:head>
 	<title>QuizPlay - {$t('index_page.meta.title')}</title>
 	<meta name="description" content={$t('index_page.meta.description')} />
-	<title>QuizPlay - Home</title>
-	<meta
-		name="description"
-		content="QuizPlay is an interactive learning-games platform. Create games and play them remotely with other people."
-	/>
 
-	<meta property="og:url" content="https://classquiz.de/" />
+	<meta property="og:url" content="https://quizplay-frontend-ugj4.onrender.com/" />
 	<meta property="og:type" content="website" />
 	<meta property="og:title" content="QuizPlay - {$t('index_page.meta.title')}" />
-	<meta
-		property="og:description"
-		content="QuizPlay is an interactive learning-games platform. Create games and play them remotely with other people."
-	/>
+	<meta property="og:description" content={$t('index_page.meta.description')} />
 	<meta property="og:image" content={JpgOpenGraph} />
 
 	<meta name="twitter:card" content="summary_large_image" />
-	<meta property="twitter:domain" content="classquiz.de" />
-	<meta property="twitter:url" content="https://classquiz.de/" />
+	<meta property="twitter:url" content="https://quizplay-frontend-ugj4.onrender.com/" />
 	<meta name="twitter:title" content="QuizPlay - {$t('index_page.meta.title')}" />
-	<meta
-		name="twitter:description"
-		content="QuizPlay is an interactive learning-games platform. Create games and play them remotely with other people."
-	/>
+	<meta name="twitter:description" content={$t('index_page.meta.description')} />
 	<meta name="twitter:image" content={WebPOpenGraph} />
 </svelte:head>
 
@@ -208,7 +188,7 @@
 		</div>
 	</section>
 	<section>
-		<h2 class="text-center text-5xl mb-6 marck-script">How does QuizPlay even work?</h2>
+		<h2 class="text-center text-5xl mb-6 marck-script">{$t('index_page.how_it_works')}</h2>
 
 		<div class="flex justify-center w-full">
 			<h3 class="text-center text-2xl font-semibold rounded-t-xl bg-white dark:bg-gray-700 py-2 px-6">
@@ -225,7 +205,7 @@
 							class="rounded-lg relative"
 							src={EditScreenshot}
 							in:fade
-							alt="Screenshot of the import-page showing an URL to Kahoot! entered"
+							alt="Screenshot of the quiz editor"
 						/>
 					{:else if selected_create_thing === SelectedCreateThing.Find}
 						<img
@@ -247,7 +227,7 @@
 				</div>
 			</div>
 			<div
-				class="lg:border-l lg:border-l-gray-200 dark:lg:border-l-gray-600 lg:border-t-0 border-t border-t-gray-200 dark:border-t-gray-600 flex lg:flex-col flex-row stretch"
+				class="lg:border-l lg:border-l-gray-200 dark:lg:border-l-gray-600 lg:border-t-0 border-t border-t-gray-200 dark:border-t-gray-600 flex flex-col lg:flex-row stretch"
 			>
 				<div
 					class="m-2 rounded-lg p-3 bg-gray-100 dark:bg-gray-600 transition-all cursor-pointer lg:h-full"
@@ -376,7 +356,7 @@
 							class="rounded-lg relative"
 							src={WinnersScreenshot}
 							in:fade
-							alt="Screenshot of the import-page showing an URL to Kahoot! entered"
+							alt="Screenshot of the winners list after a game"
 						/>
 					{:else}
 						<p>Shouldn't happen!</p>
@@ -384,7 +364,7 @@
 				</div>
 			</div>
 			<div
-				class="lg:border-l lg:border-l-gray-200 dark:lg:border-l-gray-600 lg:border-t-0 border-t border-t-gray-200 dark:border-t-gray-600 flex lg:flex-col flex-row stretch"
+				class="lg:border-l lg:border-l-gray-200 dark:lg:border-l-gray-600 lg:border-t-0 border-t border-t-gray-200 dark:border-t-gray-600 flex flex-col lg:flex-row stretch"
 			>
 				<div
 					class="m-2 rounded-lg p-3 bg-gray-100 dark:bg-gray-600 transition-all cursor-pointer lg:h-full"
@@ -498,7 +478,7 @@
 				</div>
 			</div>
 			<div
-				class="lg:border-l lg:border-l-gray-200 dark:lg:border-l-gray-600 lg:border-t-0 border-t border-t-gray-200 dark:border-t-gray-600 flex lg:flex-col flex-row stretch overflow-x-auto why-classquiz"
+				class="lg:border-l lg:border-l-gray-200 dark:lg:border-l-gray-600 lg:border-t-0 border-t border-t-gray-200 dark:border-t-gray-600 flex flex-col lg:flex-row stretch overflow-visible lg:overflow-x-auto why-classquiz"
 			>
 				{#each classquiz_reasons as reason, index}
 					<div
@@ -516,14 +496,6 @@
 		</div>
 	</section>
 </div>
-{#if newsletterModalOpen}
-	<div
-		class="fixed bottom-8 right-5 bg-white rounded-lg h-fit w-11/12 ml-5 lg:w-2/12 z-50 p-2 bg-white dark:bg-gray-700"
-		transition:fly
-	>
-		<Newsletter bind:open={newsletterModalOpen} />
-	</div>
-{/if}
 <Footer />
 
 <style>

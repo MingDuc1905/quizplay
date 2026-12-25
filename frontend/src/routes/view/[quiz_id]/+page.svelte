@@ -168,14 +168,6 @@
 				</div>
 			{/if}
 		</div>
-		<div class="flex justify-center mt-4">
-			<a
-				href="mailto:report@mawoka.eu?subject=Report quiz {quiz.id}"
-				class="text-sm underline text-gray-500"
-			>
-				{$t('words.report')}
-			</a>
-		</div>
 	</div>
 
 	{#each quiz.questions as question, index_question}

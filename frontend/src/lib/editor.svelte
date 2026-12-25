@@ -32,7 +32,6 @@
 		if (pow_salt === undefined) {
 			return;
 		}
-		console.log('Computing POW');
 		pow_data = await mint(salt, 16, '', 8, false);
 		pow_salt = undefined;
 		return;
@@ -50,7 +49,6 @@
 			schemaInvalid = false;
 			yupErrorMessage = '';
 		} catch (err) {
-			console.log('erro!', err.errors);
 			schemaInvalid = true;
 			yupErrorMessage = err.errors ? err.errors[0] : '';
 		}
@@ -107,7 +105,6 @@
 	};
 
 	const confirmUnload = (event) => {
-		console.log(confirm_to_leave);
 		if (!confirm_to_leave) {
 			return;
 		}
@@ -138,9 +135,7 @@
 	const setPOWdata = async () => {
 		const res = await fetch(`/api/v1/editor/pow?edit_id=${edit_id}`);
 		const data = (await res.json()).data;
-		console.log(data);
 		pow_data = await mint(data, 16);
-		console.log(pow_data);
 	};
 </script>
 
@@ -149,11 +144,11 @@
 	<Spinner />
 {:then _}
 	<form on:submit|preventDefault={saveQuiz}>
-		<div class="grid grid-cols-6 h-screen w-screen">
-			<div>
+		<div class="flex flex-col md:grid md:grid-cols-6 md:h-screen w-screen">
+			<div class="md:col-span-1">
 				<Sidebar bind:data bind:selected_question />
 			</div>
-			<div class="col-span-5 flex flex-col">
+			<div class="md:col-span-5 flex flex-col">
 				<div
 					class="h-10 w-full bg-white mb-10 flex align-middle justify-center rounded-br-lg"
 				>

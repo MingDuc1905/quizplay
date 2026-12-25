@@ -80,7 +80,7 @@
 <svelte:head>
 	<title>QuizPlay - Login</title>
 </svelte:head>
-<div class="flex items-center justify-center h-full px-4">
+<div class="flex items-center justify-center min-h-[70vh] px-4 py-8">
 	{#if verified}
 		<VerifiedBadge />
 	{/if}

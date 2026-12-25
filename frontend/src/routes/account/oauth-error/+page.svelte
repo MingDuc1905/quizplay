@@ -35,7 +35,7 @@
 	<div class="flex justify-center w-full pt-10">
 		<p>
 			If the error persists, please open an <a
-				href="https://github.com/mawoka-myblock/QuizPlay/issues/new?assignees=&labels=&template=Bug_report.md"
+				href="https://github.com/MingDuc1905/quizplay/issues/new"
 				class="underline transition hover:text-blue-300">issue on GitHub</a
 			>.
 		</p>

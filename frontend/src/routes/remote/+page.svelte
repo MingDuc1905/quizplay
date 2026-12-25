@@ -92,7 +92,9 @@
 	};
 
 	const get_already_joined_players = async () => {
-		console.log('GETTING PLAYERS');
+		if (!data.game_pin || !data.game_id) {
+			return;
+		}
 		const res = await fetch(
 			`/api/v1/live/players?game_pin=${data.game_pin}&game_id=${data.game_id}`
 		);
@@ -175,8 +177,17 @@
 	});
 </script>
 
+<svelte:head>
+	<title>QuizPlay - Remote</title>
+</svelte:head>
+
 <svelte:window on:beforeunload={confirmUnload} />
-{#if game_started}
+{#if !data.game_pin || !data.game_id}
+	<div class="flex flex-col items-center justify-center gap-4 mt-16 text-center px-4">
+		<p class="text-2xl">{$t('remote_page.no_game_pin')}</p>
+		<a href="/dashboard" class="action-button w-fit">{$t('words.go_to_dashboard')}</a>
+	</div>
+{:else if game_started}
 	{#if selected_question + 1 === game_data.questions.length && ((timer_res === '0' && question_results !== null) || game_data?.questions?.[selected_question]?.type === QuizQuestionType.SLIDE)}
 		{#if JSON.stringify(final_results) === JSON.stringify([null])}
 			<button on:click={get_final_results} class="admin-button">Get final results </button>

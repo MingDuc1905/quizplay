@@ -3,12 +3,12 @@
 #  file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 import pydantic
-from fastapi import APIRouter
+from fastapi import APIRouter, HTTPException
 
 from classquiz.config import settings, meilisearch
 from uuid import UUID
 from typing import Optional, List, Any
-from meilisearch.errors import MeiliSearchApiError
+from meilisearch.errors import MeiliSearchApiError, MeiliSearchError
 from classquiz.helpers import meilisearch_init
 
 settings = settings()
@@ -57,6 +57,12 @@ async def _perform_search(query: str, params: dict) -> dict[str, Any]:
         await meilisearch_init()
         index = meilisearch.get_index(settings.meilisearch_index)
         return index.search(query, params)
+    except MeiliSearchError:
+        # The free-tier MeiliSearch instance sleeping/unreachable is an
+        # expected outage, not a server bug - surface it as a clean 503 the
+        # frontend's own "search unavailable" state already handles,
+        # instead of an unhandled 500.
+        raise HTTPException(status_code=503, detail="Search is temporarily unavailable")
 
 
 @router.post("/", response_model=SearchResponse)

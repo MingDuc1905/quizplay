@@ -10,7 +10,7 @@
 	const { t } = getLocalization();
 </script>
 
-<footer class="text-center text-white border-black w-screen">
+<footer class="text-center text-white border-black w-full">
 	<div class="grid grid-cols-12 w-full pt-4 bg-gray-700 pb-2">
 		<div
 			class="flex flex-col items-center min-h-full h-full md:block hidden col-start-11 col-end-12"

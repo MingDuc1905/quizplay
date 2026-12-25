@@ -162,7 +162,7 @@
 				</div>
 			</div>
 			<div class="h-full w-full">
-				<h2 class="text-center text-2xl">Activate 2 Factor</h2>
+				<h2 class="text-center text-2xl">Require Password</h2>
 				<div class="flex h-full w-full justify-center flex-col">
 					<div class="m-auto">
 						{#if user_data.require_password}
@@ -182,7 +182,7 @@
 									/>
 								</button>
 								<span class="text-sm font-medium text-gray-700 dark:text-white"
-									>Two Factor authentication is activated</span
+									>Your password is required to confirm sensitive actions</span
 								>
 							</div>
 						{:else}
@@ -202,7 +202,7 @@
 									/>
 								</button>
 								<span class="text-sm font-medium text-gray-700 dark:text-white"
-									>Two Factor authentication is deactivated</span
+									>Your password is not required to confirm sensitive actions</span
 								>
 							</div>
 						{/if}

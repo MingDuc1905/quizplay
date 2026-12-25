@@ -16,7 +16,6 @@
 	}
 	/*
 	const correct_numbers = (data: number[]) => {
-		console.log(data, data[1] <= data[0])
 		if (data[1] <= data[0]) {
 			range_arr[1] = range_arr[0] + 2
 		}

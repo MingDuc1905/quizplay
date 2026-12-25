@@ -79,7 +79,7 @@
 <svelte:head>
 	<title>QuizPlay - Register</title>
 </svelte:head>
-<div class="flex items-center justify-center h-full px-4">
+<div class="flex items-center justify-center min-h-[70vh] px-4 py-8">
 	<div>
 		<div
 			class="w-full max-w-sm mx-auto overflow-hidden bg-white rounded-lg shadow-md dark:bg-gray-800"
@@ -166,7 +166,7 @@
 									name="password2"
 									type="password"
 									class="w-full peer bg-transparent h-10 rounded-lg text-gray-700 dark:text-white placeholder-transparent ring-2 px-2 ring-gray-500 focus:ring-sky-600 focus:outline-none focus:border-rose-600"
-									placeholder={$t('words.password')}
+									placeholder={$t('register_page.confirm_password')}
 									class:ring-red-700={$errors.password2 !== null}
 									class:ring-green-600={$touched.password2 === true &&
 										$errors.password2 === null}
@@ -175,7 +175,7 @@
 									for="password2"
 									class="absolute cursor-text left-0 -top-3 text-sm text-gray-500 bg-inherit mx-1 px-1 peer-placeholder-shown:text-base peer-placeholder-shown:text-gray-500 peer-placeholder-shown:top-2 peer-focus:-top-3 peer-focus:text-sky-600 peer-focus:text-sm transition-all"
 								>
-									{$t('words.password')}
+									{$t('register_page.confirm_password')}
 								</label>
 							</div>
 						</div>
@@ -188,8 +188,9 @@
 							<!--						<div class='flex items-center justify-between mt-4 w-full'>-->
 							<input type="checkbox" name="privacy_accept" class="ml-3" />
 							<label class="text-sm text-gray-600 dark:text-gray-200">
-								I've read the <a href="/docs/privacy-policy" class="underline"
-									>Privacy policy</a
+								{$t('register_page.read_privacy_policy_prefix')}
+								<a href="/docs/privacy-policy" class="underline"
+									>{$t('register_page.privacy_policy')}</a
 								>.
 							</label>
 						</div>
@@ -202,19 +203,12 @@
 							<!--						<div class='flex items-center justify-between mt-4 w-full'>-->
 							<input type="checkbox" name="tos_accept" class="ml-3" />
 							<label class="text-sm text-gray-600 dark:text-gray-200">
-								I agree to the <a href="/docs/tos" class="underline"
-									>Terms of Service</a
-								>.
+								{$t('register_page.agree_to_tos_prefix')}
+								<a href="/docs/tos" class="underline">{$t('register_page.tos')}</a>.
 							</label>
 						</div>
 
-						<div class="flex items-center justify-between mt-4">
-							<a
-								href="/account/reset-password"
-								class="text-sm text-gray-600 dark:text-gray-200 hover:text-gray-500"
-								>{$t('register_page.forgot_password?')}</a
-							>
-
+						<div class="flex items-center justify-end mt-4">
 							<button
 								class="px-4 py-2 leading-5 text-white transition-colors duration-200 transform bg-gray-700 rounded hover:bg-gray-600 focus:outline-none"
 								disabled={!$isValid || $isSubmitting}
@@ -323,13 +317,13 @@
 					<div class="mt-3 text-center sm:mt-0 sm:ml-4 sm:text-left">
 						<h3 class="text-lg leading-6 font-medium text-gray-900" id="modal-title">
 							{#if responseData.data === '409'}
-								Account already exists!
+								{$t('register_page.account_exists_title')}
 							{:else if responseData.data === 'error'}
-								Unexpected error!
+								{$t('register_page.unexpected_error_title')}
 							{:else if responseData.data === '200'}
-								Sign up successfully!
+								{$t('register_page.signup_success_title')}
 							{:else if responseData.data === '400'}
-								Wrong email!
+								{$t('register_page.wrong_email_title')}
 							{:else}
 								You stupid Mawoka!
 							{/if}
@@ -337,13 +331,11 @@
 						<div class="mt-2">
 							<p class="text-sm text-gray-500">
 								{#if responseData.data === '200'}
-									<!-- TODO: Add translation -->
-									You signed up successfully! Please check your mailbox to confirm
-									your email address!
+									{$t('register_page.signup_success_body')}
 								{:else if responseData.data === '409'}
-									An account with that email-address already exists!
+									{$t('register_page.account_exists_body')}
 								{:else if responseData.data === '400'}
-									This email-address doesn't exist!
+									{$t('register_page.wrong_email_body')}
 								{:else if responseData.data === 'error'}
 									There was the good old unexpected error!
 								{:else}

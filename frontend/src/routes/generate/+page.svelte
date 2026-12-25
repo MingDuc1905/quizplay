@@ -154,7 +154,7 @@
 	<title>QuizPlay - Generate from document</title>
 </svelte:head>
 
-<div class="w-screen min-h-screen flex justify-center items-start pt-28 pb-16 px-4">
+<div class="w-full min-h-screen flex justify-center items-start pt-28 pb-16 px-4">
 	<div class="w-full max-w-3xl">
 		<div class="text-center mb-10">
 			<h1 class="marck-script text-5xl sm:text-6xl text-[#1f4d2e] dark:text-[#8dc63f] mb-3">

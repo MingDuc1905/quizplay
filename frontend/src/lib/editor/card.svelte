@@ -47,7 +47,6 @@
 	$: correctTimeInput(data.questions[selected_question].time);
 	/*
 	if (typeof data.questions[selected_question].type !== QuizQuestionType) {
-		console.log(data.questions[selected_question].type !== QuizQuestionType.ABCD || data.questions[selected_question].type !== QuizQuestionType.RANGE)
 		data.questions[selected_question].type = QuizQuestionType.ABCD;
 	}
 	 */

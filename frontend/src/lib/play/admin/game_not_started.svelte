@@ -22,7 +22,6 @@
 	const kick_player = (username: string) => {
 		socket.emit('kick_player', { username: username });
 		for (let i = 0; i < players.length; i++) {
-			console.log(players[i].username, username);
 			if (players[i].username === username) {
 				players.splice(i, 1);
 				break;
@@ -40,7 +39,7 @@
 
 <div class="w-full h-full">
 	<AudioPlayer bind:play={play_music} />
-	<div class="grid grid-cols-3 mt-12">
+	<div class="grid grid-cols-3 mt-12 px-4">
 		<div class="flex justify-center">
 			<p class="m-auto text-2xl">
 				Join at <b>{window.location.host}/play</b> and enter <b>{game_pin}</b>.
@@ -89,16 +88,19 @@
 			{/if}
 		</ul>
 	</div>
-	{#if players.length > 0}
-		<div class="flex justify-center w-full mt-4">
-			<button
-				class="ml-4 admin-button"
-				id="startGame"
-				on:click={() => {
-					socket.emit('start_game', '');
-				}}
-				>{$t('admin_page.start_game')}
-			</button>
-		</div>
-	{/if}
+	<div class="flex justify-center w-full mt-4 gap-4">
+		<button
+			class="ml-4 admin-button disabled:opacity-50"
+			id="startGame"
+			disabled={players.length === 0}
+			title={players.length === 0 ? $t('admin_page.waiting_for_players') : undefined}
+			on:click={() => {
+				socket.emit('start_game', '');
+			}}
+			>{$t('admin_page.start_game')}
+		</button>
+		<a href="/dashboard" class="admin-button bg-gray-600 hover:bg-gray-500"
+			>{$t('words.go_to_dashboard')}</a
+		>
+	</div>
 </div>

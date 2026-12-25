@@ -27,11 +27,10 @@
 	export let modalOpen = false;
 	export let edit_id: string;
 	export let data: EditorData;
-	export let selected_question: number;
+	export let selected_question = -1;
 	export let pow_data;
 	export let pow_salt: string;
 
-	console.log(pow_data);
 	const uppy = new Uppy()
 		.use(DropTarget, {
 			target: document.body
@@ -59,11 +58,9 @@
 	uppy.on('upload-success', (file, response) => {
 		image_id = response.body.id;
 		pow_salt = response.body.pow_data;
-		console.log(pow_salt, response.body);
 		pow_data = undefined;
 	});
 	uppy.on('complete', (_) => {
-		console.log(pow_data);
 		if (selected_question === undefined) {
 			data.cover_image = `${window.location.origin}/api/v1/storage/download/${image_id}`;
 		} else if (selected_question === -1) {
@@ -73,11 +70,9 @@
 				selected_question
 			].image = `${window.location.origin}/api/v1/storage/download/${image_id}`;
 		}
-		console.log(selected_question, data);
 
 		modalOpen = false;
 	});
-	console.log(edit_id);
 </script>
 
 {#if modalOpen}

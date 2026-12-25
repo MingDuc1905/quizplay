@@ -84,7 +84,8 @@
 				<input
 					class="rounded-lg p-1 border-black border"
 					type="color"
-					bind:value={answer.color}
+					value={answer.color ?? '#b07156'}
+					on:input={(e) => (answer.color = e.currentTarget.value)}
 					on:contextmenu|preventDefault={() => {
 						answer.color = null;
 					}}

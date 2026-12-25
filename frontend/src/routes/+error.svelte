@@ -11,6 +11,7 @@
 	navbarVisible.set(true);
 	let status = $page.status;
 	const { t } = getLocalization();
+	let catImageFailed = false;
 </script>
 
 <!--
@@ -34,10 +35,17 @@
 	</p>
 {/if}
 
+{#if !catImageFailed}
+	<div class="flex justify-center mt-8">
+		<img
+			class="rounded-lg"
+			src="https://http.cat/{status}"
+			alt="Cat representing the {status}-http error code"
+			on:error={() => (catImageFailed = true)}
+		/>
+	</div>
+{/if}
+
 <div class="flex justify-center mt-8">
-	<img
-		class="rounded-lg"
-		src="https://http.cat/{status}"
-		alt="Cat representing the {status}-http error code"
-	/>
+	<a href="/" class="action-button">{$t('words.home')}</a>
 </div>

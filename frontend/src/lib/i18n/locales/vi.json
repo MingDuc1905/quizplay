@@ -212,11 +212,20 @@
     },
     "explore_page": {
         "made_by": "Tạo bởi",
-        "imported_by": "Nhập bởi"
+        "imported_by": "Nhập bởi",
+        "headline": "Khám phá quiz",
+        "subtitle": "Xem các quiz công khai do người khác tạo, thuộc đủ các loại trò chơi dưới đây.",
+        "no_public_quizzes": "Chưa có quiz công khai nào. Hãy là người đầu tiên!",
+        "search_unavailable": "Tìm kiếm tạm thời không khả dụng. Thử lại sau nhé."
     },
     "search_page": {
         "at_least_3_characters": "Nhập ít nhất 3 ký tự...",
-        "nothing_here": "Không có gì ở đây cả..."
+        "nothing_here": "Không có gì ở đây cả...",
+        "headline": "Tìm kiếm",
+        "subtitle": "Tìm quiz theo tên, mô tả, hoặc một câu hỏi bên trong.",
+        "hint": "Nhập ít nhất 3 ký tự rồi bấm tìm kiếm.",
+        "try_kahoot_prefix": "Không tìm thấy thứ bạn cần? Tìm trên",
+        "try_kahoot_suffix": "rồi"
     },
     "play_page": {
         "end_sentence": "Xong rồi! Đó là toàn bộ bộ câu hỏi.",
@@ -231,7 +240,11 @@
     },
     "dashboard": {
         "search_for_own_quizzes": "Tìm bộ câu hỏi của bạn",
-        "empty_hint": "Tạo mới, nhập từ Kahoot!, hoặc để AI soạn từ một tài liệu."
+        "empty_hint": "Tạo mới, nhập từ Kahoot!, hoặc để AI soạn từ một tài liệu.",
+        "confirm_delete": "Bạn có chắc muốn xóa quiz này?",
+        "link_copied": "Đã sao chép link chia sẻ!",
+        "game_in_lobby": "Đang có một trò chơi trong phòng chờ.",
+        "join_as_remote": "Bấm vào đây để tham gia như điều khiển từ xa."
     },
     "footer": {
         "self_ads": "Được tạo với ❤️ bởi {{mawoka_link}} và sự giúp đỡ của {{others_link}}.",

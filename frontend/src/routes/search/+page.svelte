@@ -7,10 +7,17 @@
 	import { getLocalization } from '$lib/i18n';
 	const { t } = getLocalization();
 	import SearchCard from '$lib/search-card.svelte';
+	import { navbarVisible } from '$lib/stores';
+	navbarVisible.set(true);
+
 	let search_term = '';
 	let resp_data = null;
+	let searched = false;
+	let search_failed = false;
 
 	const submit = async () => {
+		searched = true;
+		search_failed = false;
 		const res = await fetch('/api/v1/search/', {
 			method: 'POST',
 			headers: {
@@ -27,7 +34,8 @@
 			resp_data_temp = resp_data_temp.replaceAll('</em>', '</mark>');
 			resp_data = JSON.parse(resp_data_temp);
 		} else {
-			console.error('Error!', res.status);
+			search_failed = true;
+			resp_data = null;
 		}
 	};
 </script>
@@ -36,68 +44,71 @@
 	<title>QuizPlay - Search</title>
 </svelte:head>
 
-<div>
-	<div class="flex justify-center">
-		<div class="mb-3 xl:w-96">
-			<form
-				class="input-group relative flex items-stretch flex-row w-full mb-4"
-				on:submit|preventDefault={submit}
-			>
-				<input
-					type="search"
-					class="form-control relative flex-auto min-w-0 block w-full px-3 py-1.5 text-base font-normal text-gray-700 bg-white bg-clip-padding border border-solid border-gray-300 rounded transition ease-in-out m-0 focus:text-gray-700 focus:bg-white focus:border-blue-600 focus:outline-none"
-					placeholder={$t('search_page.at_least_3_characters')}
-					aria-label="Search"
-					aria-describedby="button-addon2"
-					bind:value={search_term}
-				/>
-				<button
-					class="inline-block px-6 py-2.5 bg-blue-600 text-white font-medium text-xs leading-tight uppercase rounded shadow-md hover:bg-blue-700 hover:shadow-lg focus:bg-blue-700 focus:shadow-lg focus:outline-none focus:ring-0 active:bg-blue-800 active:shadow-lg transition duration-150 ease-in-out flex items-center disabled:opacity-50 disabled:cursor-not-allowed"
-					id="button-addon2"
-					disabled={search_term.length <= 2}
-					type="submit"
-				>
-					<svg
-						aria-hidden="true"
-						focusable="false"
-						data-prefix="fas"
-						data-icon="search"
-						class="w-4"
-						role="img"
-						xmlns="http://www.w3.org/2000/svg"
-						viewBox="0 0 512 512"
-					>
-						<path
-							fill="currentColor"
-							d="M505 442.7L405.3 343c-4.5-4.5-10.6-7-17-7H372c27.6-35.3 44-79.7 44-128C416 93.1 322.9 0 208 0S0 93.1 0 208s93.1 208 208 208c48.3 0 92.7-16.4 128-44v16.3c0 6.4 2.5 12.5 7 17l99.7 99.7c9.4 9.4 24.6 9.4 33.9 0l28.3-28.3c9.4-9.4 9.4-24.6.1-34zM208 336c-70.7 0-128-57.2-128-128 0-70.7 57.2-128 128-128 70.7 0 128 57.2 128 128 0 70.7-57.2 128-128 128z"
-						/>
-					</svg>
-				</button>
-			</form>
-		</div>
-	</div>
-</div>
+<div class="w-full min-h-screen pt-8 pb-16 px-4">
+	<div class="text-center mb-8">
+		<h1 class="marck-script text-5xl text-[#1f4d2e] dark:text-[#8dc63f] mb-2">
+			{$t('search_page.headline')}
+		</h1>
+		<p class="text-gray-600 dark:text-gray-300 mb-6">{$t('search_page.subtitle')}</p>
 
-{#if resp_data}
-	{#if resp_data.hits.length !== 0}
-		<div class="grid lg:grid-cols-3 grid-cols-1">
-			{#each resp_data.hits as quiz}
-				<SearchCard quiz={quiz._formatted} />
-			{/each}
-		</div>
-	{:else}
-		<div class="flex justify-center">
-			<h1 class="text-4xl">{$t('search_page.nothing_here')}</h1>
-		</div>
-		<div class="flex justify-center">
-			<p>
-				Not finding what you are looking for? Search on <a
-					class="underline"
-					href="https://create.kahoot.it/search?query={search_term}&tags=test&filter=filter%3D1"
-					target="_blank">KAHOOT!</a
+		<form class="flex justify-center gap-2 max-w-md mx-auto" on:submit|preventDefault={submit}>
+			<input
+				type="search"
+				class="flex-1 px-4 py-2 rounded-lg border border-gray-400 bg-white dark:bg-gray-700 outline-none"
+				placeholder={$t('search_page.at_least_3_characters')}
+				aria-label="Search"
+				bind:value={search_term}
+			/>
+			<button
+				class="px-5 py-2 bg-[#B07156] text-black rounded-lg hover:opacity-80 transition disabled:opacity-50 disabled:cursor-not-allowed"
+				disabled={search_term.length <= 2}
+				type="submit"
+			>
+				<svg
+					aria-hidden="true"
+					class="w-5 h-5"
+					fill="none"
+					stroke="currentColor"
+					viewBox="0 0 24 24"
 				>
-				and <a href="/import" class="underline">Import</a> it!
-			</p>
+					<path
+						stroke-linecap="round"
+						stroke-linejoin="round"
+						stroke-width="2"
+						d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
+					/>
+				</svg>
+			</button>
+		</form>
+	</div>
+
+	{#if search_failed}
+		<div class="bg-white dark:bg-gray-700 rounded-xl shadow-lg p-10 text-center max-w-lg mx-auto">
+			<p class="text-gray-500">{$t('explore_page.search_unavailable')}</p>
 		</div>
+	{:else if resp_data}
+		{#if resp_data.hits.length !== 0}
+			<div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-5 max-w-5xl mx-auto">
+				{#each resp_data.hits as quiz}
+					<SearchCard quiz={quiz._formatted} />
+				{/each}
+			</div>
+		{:else}
+			<div class="bg-white dark:bg-gray-700 rounded-xl shadow-lg p-10 text-center max-w-lg mx-auto">
+				<p class="text-xl mb-2">{$t('search_page.nothing_here')}</p>
+				<p class="text-sm text-gray-500">
+					{$t('search_page.try_kahoot_prefix')}
+					<a
+						class="underline"
+						href="https://create.kahoot.it/search?query={search_term}&tags=test&filter=filter%3D1"
+						target="_blank">Kahoot!</a
+					>
+					{$t('search_page.try_kahoot_suffix')}
+					<a href="/import" class="underline">{$t('words.import')}</a>.
+				</p>
+			</div>
+		{/if}
+	{:else if !searched}
+		<div class="text-center text-gray-500 text-sm">{$t('search_page.hint')}</div>
 	{/if}
-{/if}
+</div>

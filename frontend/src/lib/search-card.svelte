@@ -11,40 +11,32 @@
 	import ImportedOrNot from '$lib/view_quiz/imported_or_not.svelte';
 </script>
 
-<div class="flex justify-center">
-	<a href="/view/{quiz.id}" class="h-max w-fit">
-		<div class="max-w-md py-4 px-8 bg-white shadow-lg rounded-lg my-20 dark:bg-slate-800">
-			<!--			<div class='flex justify-center md:justify-end -mt-16'>
-							<img class='w-20 h-20 object-cover rounded-full border-2 border-indigo-500'
-								 src='https://images.unsplash.com/photo-1499714608240-22fc6ad53fb2?ixlib=rb-1.2.1&ixid=eyJhcHBfaWQiOjEyMDd9&auto=format&fit=crop&w=334&q=80'>
-						</div>-->
-			<div>
-				<div class="flex w-full items-center">
-					<h2
-						class="text-gray-800 dark:text-gray-200 text-3xl font-semibold truncate pr-2"
-					>
-						{@html quiz.title}
-					</h2>
-					<span class="inline-block ml-auto">
-						<ImportedOrNot imported={quiz.imported_from_kahoot} />
-					</span>
-				</div>
-				<p
-					class="mt-2 text-gray-600 dark:text-gray-300 break-all overflow-hidden text-ellipsis max-h-[4.5rem] block"
-				>
-					{@html quiz.description}
-				</p>
-			</div>
-			<div class="flex mt-4">
-				<span
-					>{#if quiz.imported_from_kahoot === true}
-						{$t('explore_page.imported_by')}
-					{:else}
-						{$t('explore_page.made_by')}
-					{/if}
-					{@html quiz.user}</span
-				>
-			</div>
+<a href="/view/{quiz.id}" class="block h-full">
+	<div
+		class="h-full py-4 px-6 bg-white shadow-lg rounded-xl dark:bg-gray-700 hover:shadow-xl transition-shadow flex flex-col"
+	>
+		<div class="flex w-full items-start gap-2">
+			<h2 class="text-gray-800 dark:text-gray-200 text-xl font-semibold truncate">
+				{@html quiz.title}
+			</h2>
+			<span class="inline-block ml-auto shrink-0">
+				<ImportedOrNot imported={quiz.imported_from_kahoot} />
+			</span>
 		</div>
-	</a>
-</div>
+		{#if quiz.description}
+			<p
+				class="mt-2 text-sm text-gray-600 dark:text-gray-300 overflow-hidden text-ellipsis max-h-[3rem]"
+			>
+				{@html quiz.description}
+			</p>
+		{/if}
+		<div class="mt-auto pt-3 text-xs text-gray-500">
+			{#if quiz.imported_from_kahoot === true}
+				{$t('explore_page.imported_by')}
+			{:else}
+				{$t('explore_page.made_by')}
+			{/if}
+			{@html quiz.user}
+		</div>
+	</div>
+</a>

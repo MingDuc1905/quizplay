@@ -7,6 +7,12 @@
 	import { navbarVisible } from '$lib/stores';
 	navbarVisible.set(true);
 	import SearchCard from '$lib/search-card.svelte';
+	import GameTypesStrip from '$lib/game_types_strip.svelte';
+	import Spinner from '$lib/Spinner.svelte';
+	import { getLocalization } from '$lib/i18n';
+
+	const { t } = getLocalization();
+
 	const getData = async () => {
 		const response = await fetch('/api/v1/search/', {
 			method: 'POST',
@@ -18,6 +24,9 @@
 				sort: ['created_at:desc']
 			})
 		});
+		if (!response.ok) {
+			throw new Error('search_unavailable');
+		}
 		return await response.json();
 	};
 </script>
@@ -26,21 +35,34 @@
 	<title>QuizPlay - Explore</title>
 </svelte:head>
 
-{#await getData()}
-	<svg class="h-8 w-8 animate-spin mx-auto my-20" viewBox="3 3 18 18">
-		<path
-			class="fill-black"
-			d="M12 5C8.13401 5 5 8.13401 5 12C5 15.866 8.13401 19 12 19C15.866 19 19 15.866 19 12C19 8.13401 15.866 5 12 5ZM3 12C3 7.02944 7.02944 3 12 3C16.9706 3 21 7.02944 21 12C21 16.9706 16.9706 21 12 21C7.02944 21 3 16.9706 3 12Z"
-		/>
-		<path
-			class="fill-blue-100"
-			d="M16.9497 7.05015C14.2161 4.31648 9.78392 4.31648 7.05025 7.05015C6.65973 7.44067 6.02656 7.44067 5.63604 7.05015C5.24551 6.65962 5.24551 6.02646 5.63604 5.63593C9.15076 2.12121 14.8492 2.12121 18.364 5.63593C18.7545 6.02646 18.7545 6.65962 18.364 7.05015C17.9734 7.44067 17.3403 7.44067 16.9497 7.05015Z"
-		/>
-	</svg>
-{:then quizzes}
-	<div class="grid lg:grid-cols-3 grid-cols-1">
-		{#each quizzes.hits as quiz}
-			<SearchCard {quiz} />
-		{/each}
+<div class="w-full min-h-screen pt-8 pb-16 px-4">
+	<div class="text-center mb-8">
+		<h1 class="marck-script text-5xl text-[#1f4d2e] dark:text-[#8dc63f] mb-2">
+			{$t('explore_page.headline')}
+		</h1>
+		<p class="text-gray-600 dark:text-gray-300 max-w-xl mx-auto mb-5">
+			{$t('explore_page.subtitle')}
+		</p>
+		<GameTypesStrip />
 	</div>
-{/await}
+
+	{#await getData()}
+		<Spinner />
+	{:then quizzes}
+		{#if quizzes.hits.length !== 0}
+			<div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-5 max-w-5xl mx-auto">
+				{#each quizzes.hits as quiz}
+					<SearchCard {quiz} />
+				{/each}
+			</div>
+		{:else}
+			<div class="bg-white dark:bg-gray-700 rounded-xl shadow-lg p-10 text-center max-w-lg mx-auto">
+				<p class="text-gray-500">{$t('explore_page.no_public_quizzes')}</p>
+			</div>
+		{/if}
+	{:catch}
+		<div class="bg-white dark:bg-gray-700 rounded-xl shadow-lg p-10 text-center max-w-lg mx-auto">
+			<p class="text-gray-500">{$t('explore_page.search_unavailable')}</p>
+		</div>
+	{/await}
+</div>

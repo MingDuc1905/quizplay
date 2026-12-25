@@ -212,11 +212,20 @@
     },
     "explore_page": {
         "made_by": "Made by",
-        "imported_by": "Imported by"
+        "imported_by": "Imported by",
+        "headline": "Explore quizzes",
+        "subtitle": "Browse quizzes other people made public, in any of these game types.",
+        "no_public_quizzes": "No public quizzes yet. Be the first to make one!",
+        "search_unavailable": "Search is temporarily unavailable. Try again in a moment."
     },
     "search_page": {
         "at_least_3_characters": "Enter at least 3 characters...",
-        "nothing_here": "There is nothing here..."
+        "nothing_here": "There is nothing here...",
+        "headline": "Search",
+        "subtitle": "Find a quiz by its title, description or a question inside it.",
+        "hint": "Type at least 3 characters and press search.",
+        "try_kahoot_prefix": "Not finding what you are looking for? Search on",
+        "try_kahoot_suffix": "and"
     },
     "play_page": {
         "end_sentence": "That's it! This was the quiz.",
@@ -231,7 +240,11 @@
     },
     "dashboard": {
         "search_for_own_quizzes": "Search for your own quizzes",
-        "empty_hint": "Create one, import from Kahoot!, or let AI write one from a document."
+        "empty_hint": "Create one, import from Kahoot!, or let AI write one from a document.",
+        "confirm_delete": "Do you really want to delete this quiz?",
+        "link_copied": "Share link copied to clipboard!",
+        "game_in_lobby": "A game is currently in the lobby.",
+        "join_as_remote": "Click here to join as a remote."
     },
     "footer": {
         "self_ads": "Made with ❤️ by {{mawoka_link}} and with the help of {{others_link}}.",

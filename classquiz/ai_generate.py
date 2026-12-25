@@ -45,6 +45,22 @@ def _extract_drive_file_id(url: str) -> str:
     return match.group(1) or match.group(2)
 
 
+async def _read_capped(content: aiohttp.StreamReader, max_bytes: int) -> bytes:
+    """StreamReader.read(n) returns whatever is in the buffer right away, not n
+    bytes - a single call routinely came back with only the first few KB of a
+    document that is hundreds of KB long, producing a truncated/corrupt file.
+    Loop until the stream ends or we've read past the cap."""
+    chunks: list[bytes] = []
+    total = 0
+    while total <= max_bytes:
+        chunk = await content.read(65536)
+        if not chunk:
+            break
+        chunks.append(chunk)
+        total += len(chunk)
+    return b"".join(chunks)
+
+
 async def fetch_drive_file(url: str, max_bytes: int) -> tuple[bytes, str]:
     """Downloads a file shared from Google Drive/Docs/Slides, given its
     public share link ('Anyone with the link' must be enabled - this never
@@ -78,7 +94,7 @@ async def fetch_drive_file(url: str, max_bytes: int) -> tuple[bytes, str]:
             if resp.status != 200:
                 raise DriveLinkError(f"Google Drive returned {resp.status} for that link")
             content_type = resp.headers.get("content-type", "")
-            data = await resp.content.read(max_bytes + 1)
+            data = await _read_capped(resp.content, max_bytes)
             if "text/html" in content_type:
                 if extension is not None:
                     # A Docs/Slides export that isn't actually link-shared
@@ -99,7 +115,7 @@ async def fetch_drive_file(url: str, max_bytes: int) -> tuple[bytes, str]:
                 async with session.get(confirm_url) as resp2:
                     if resp2.status != 200:
                         raise DriveLinkError(f"Google Drive returned {resp2.status} for that link")
-                    data = await resp2.content.read(max_bytes + 1)
+                    data = await _read_capped(resp2.content, max_bytes)
     if len(data) > max_bytes:
         raise DriveLinkError("That Drive file is too large")
     if extension is None:

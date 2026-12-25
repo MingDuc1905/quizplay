@@ -161,7 +161,8 @@
         "results": "Results",
         "note": "Note",
         "player_plural": "Players",
-        "score": "Score"
+        "score": "Score",
+        "generate_with_ai": "Generate with AI"
     },
     "editor": {
         "time_in_seconds": "Time in seconds",
@@ -272,5 +273,72 @@
         "correct_answer": "{{count}} correct answer",
         "correct_answer_plural": "{{count}} correct answers",
         "time_taken": "Time taken"
+    },
+    "quiz_saved": {
+        "title": "Quiz saved",
+        "subtitle": "Ready whenever you are.",
+        "play_now": "Play now",
+        "copy_link": "Copy share link",
+        "link_copied": "Link copied",
+        "continue_editing": "Keep editing",
+        "back_to_dashboard": "Back to dashboard"
+    },
+    "generate_page": {
+        "headline": "Turn a document into a quiz",
+        "subtitle": "Hand over a PDF, Word, PowerPoint or Excel file - or a Google Drive link - and QuizPlay's AI writes the questions for you.",
+        "loading": "Reading your document and generating questions, this can take a minute...",
+        "step1_title": "What are we quizzing on?",
+        "quiz_title_label": "Quiz title",
+        "quiz_title_placeholder": "e.g. Chapter 4 - Cell Biology",
+        "upload_label": "Upload file(s)",
+        "upload_hint": "PDF, Word, PowerPoint or Excel - up to 5",
+        "drive_label": "Or paste Google Drive link(s)",
+        "drive_hint": "Shared as \"Anyone with the link\"",
+        "remove_link": "Remove this link",
+        "add_link": "+ Add another link",
+        "step2_title": "Shape the quiz",
+        "game_type_label": "Game type",
+        "difficulty_label": "Difficulty",
+        "question_count_label": "Number of questions",
+        "ai_provider_label": "AI provider",
+        "ai_using_shared_key": "using the shared key",
+        "ai_using_own_key": "your {{provider}} key",
+        "ai_no_key_set": "no key set yet",
+        "change": "Change",
+        "hide": "Hide",
+        "provider_label": "Provider",
+        "model_label": "Model",
+        "model_hint": "leave blank for the default",
+        "shared_key_note": "Your account uses the shared server key for this provider - no key needed.",
+        "api_key_label": "Your {{provider}} API key",
+        "already_set": "already set",
+        "api_key_placeholder_set": "Leave blank to keep the saved key",
+        "api_key_placeholder_unset": "Paste your API key",
+        "save_ai_settings": "Save AI settings",
+        "saved": "Saved.",
+        "submit": "Generate quiz",
+        "missing_info_title": "Missing info",
+        "missing_info_body": "Please enter a title and attach at least one file or Google Drive link.",
+        "needs_key_title": "AI key needed",
+        "needs_key_body": "Set up your AI provider and API key below first.",
+        "save_failed_title": "Could not save",
+        "save_failed_body": "Check your API key and try again.",
+        "generation_failed_title": "Generation failed",
+        "generation_failed_body": "Something went wrong while generating the quiz."
+    },
+    "question_type": {
+        "mix": "Mix of all types",
+        "abcd": "Multiple-choice",
+        "text": "Short text answer",
+        "match_pairs": "Match pairs",
+        "anagram": "Anagram",
+        "wordsearch": "Wordsearch",
+        "fill_blank": "Fill blank"
+    },
+    "difficulty": {
+        "easy": "Easy",
+        "medium": "Medium",
+        "university": "University level",
+        "expert": "Expert / exam level"
     }
 }

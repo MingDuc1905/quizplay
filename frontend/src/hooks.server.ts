@@ -6,6 +6,7 @@
 
 import type { Handle } from '@sveltejs/kit';
 import jws from 'jws';
+import { env } from '$env/dynamic/private';
 
 // Quiz title/description/question text is rendered with {@html} (the
 // editor supports rich text), relying on the backend having sanitized it
@@ -48,7 +49,7 @@ export const handle: Handle = async ({ event, resolve }) => {
 	}
 	// if token expires, do a request to get a new one and set the response-cookies on the response
 	if (Date.now() >= jwt.payload.exp * 1000) {
-		const res = await fetch(`${process.env.API_URL}/api/v1/users/check`, {
+		const res = await fetch(`${env.API_URL}/api/v1/users/check`, {
 			method: 'GET',
 			headers: {
 				'Content-Type': 'application/json',
@@ -59,7 +60,7 @@ export const handle: Handle = async ({ event, resolve }) => {
 				// backend's InternalOnlyMiddleware 403s it once
 				// INTERNAL_PROXY_SECRET is set, silently breaking token
 				// refresh for anyone whose access token has expired.
-				...(process.env.INTERNAL_SECRET ? { 'x-internal-secret': process.env.INTERNAL_SECRET } : {})
+				...(env.INTERNAL_SECRET ? { 'x-internal-secret': env.INTERNAL_SECRET } : {})
 			}
 		});
 		if (res.ok) {

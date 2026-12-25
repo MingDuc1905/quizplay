@@ -6,10 +6,12 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { navbarVisible, alertModal } from '$lib/stores';
+	import { getLocalization } from '$lib/i18n';
 	import BrownButton from '$lib/components/buttons/brown.svelte';
 	import Spinner from '$lib/Spinner.svelte';
 
 	navbarVisible.set(true);
+	const { t } = getLocalization();
 
 	let title = '';
 	let difficulty = 'university';
@@ -60,18 +62,22 @@
 			ai_api_key = '';
 			settings_saved = true;
 		} else {
-			alertModal.set({ open: true, title: 'Could not save', body: 'Check your API key and try again.' });
+			alertModal.set({
+				open: true,
+				title: $t('generate_page.save_failed_title'),
+				body: $t('generate_page.save_failed_body')
+			});
 		}
 	};
 
-	const question_type_options = [
-		{ value: 'MIX', label: 'Mix of all types' },
-		{ value: 'ABCD', label: 'Multiple-choice' },
-		{ value: 'TEXT', label: 'Short text answer' },
-		{ value: 'MATCH_PAIRS', label: 'Match pairs' },
-		{ value: 'ANAGRAM', label: 'Anagram' },
-		{ value: 'WORDSEARCH', label: 'Wordsearch' },
-		{ value: 'FILL_BLANK', label: 'Fill blank' }
+	$: question_type_options = [
+		{ value: 'MIX', label: $t('question_type.mix') },
+		{ value: 'ABCD', label: $t('question_type.abcd') },
+		{ value: 'TEXT', label: $t('question_type.text') },
+		{ value: 'MATCH_PAIRS', label: $t('question_type.match_pairs') },
+		{ value: 'ANAGRAM', label: $t('question_type.anagram') },
+		{ value: 'WORDSEARCH', label: $t('question_type.wordsearch') },
+		{ value: 'FILL_BLANK', label: $t('question_type.fill_blank') }
 	];
 
 	const add_drive_link = () => {
@@ -91,8 +97,8 @@
 		if (source_count === 0 || title.trim() === '') {
 			alertModal.set({
 				open: true,
-				title: 'Missing info',
-				body: 'Please enter a title and attach at least one file or Google Drive link.'
+				title: $t('generate_page.missing_info_title'),
+				body: $t('generate_page.missing_info_body')
 			});
 			return;
 		}
@@ -100,8 +106,8 @@
 			show_ai_settings = true;
 			alertModal.set({
 				open: true,
-				title: 'AI key needed',
-				body: 'Set up your AI provider and API key below first.'
+				title: $t('generate_page.needs_key_title'),
+				body: $t('generate_page.needs_key_body')
 			});
 			return;
 		}
@@ -131,14 +137,14 @@
 			const data = await res.json();
 			window.location.href = `/edit?quiz_id=${data.quiz_id}`;
 		} else {
-			let detail = 'Something went wrong while generating the quiz.';
+			let detail = $t('generate_page.generation_failed_body');
 			try {
 				const data = await res.json();
 				detail = data.detail ?? detail;
 			} catch {
 				// ignore
 			}
-			alertModal.set({ open: true, title: 'Generation failed', body: detail });
+			alertModal.set({ open: true, title: $t('generate_page.generation_failed_title'), body: detail });
 		}
 		is_loading = false;
 	};
@@ -152,11 +158,10 @@
 	<div class="w-full max-w-3xl">
 		<div class="text-center mb-10">
 			<h1 class="marck-script text-5xl sm:text-6xl text-[#1f4d2e] dark:text-[#8dc63f] mb-3">
-				Turn a document into a quiz
+				{$t('generate_page.headline')}
 			</h1>
 			<p class="text-gray-700 dark:text-gray-300 max-w-xl mx-auto">
-				Hand over a PDF, Word, PowerPoint or Excel file - or a Google Drive link - and QuizPlay's
-				AI writes the questions for you.
+				{$t('generate_page.subtitle')}
 			</p>
 		</div>
 
@@ -165,7 +170,7 @@
 				class="bg-white dark:bg-gray-700 rounded-xl shadow-lg flex flex-col items-center gap-4 py-16"
 			>
 				<Spinner />
-				<p class="text-gray-500">Reading your document and generating questions, this can take a minute...</p>
+				<p class="text-gray-500">{$t('generate_page.loading')}</p>
 			</div>
 		{:else}
 			<div class="flex flex-col gap-6">
@@ -176,27 +181,29 @@
 							class="shrink-0 w-7 h-7 rounded-full bg-[#B07156] text-white text-sm font-semibold flex items-center justify-center"
 							>1</span
 						>
-						<h2 class="text-xl font-semibold">What are we quizzing on?</h2>
+						<h2 class="text-xl font-semibold">{$t('generate_page.step1_title')}</h2>
 					</div>
 
 					<div class="flex flex-col gap-4 pl-10">
 						<div>
-							<label class="block mb-1 font-medium text-sm" for="title">Quiz title</label>
+							<label class="block mb-1 font-medium text-sm" for="title"
+								>{$t('generate_page.quiz_title_label')}</label
+							>
 							<input
 								id="title"
 								type="text"
 								bind:value={title}
 								class="w-full p-2 rounded-lg border border-gray-400 bg-transparent"
-								placeholder="e.g. Chapter 4 - Cell Biology"
+								placeholder={$t('generate_page.quiz_title_placeholder')}
 							/>
 						</div>
 
 						<div class="grid sm:grid-cols-2 gap-4">
 							<div>
 								<label class="block mb-1 font-medium text-sm" for="file">
-									Upload file(s)
+									{$t('generate_page.upload_label')}
 									<span class="text-gray-500 font-normal block text-xs">
-										PDF, Word, PowerPoint or Excel - up to 5
+										{$t('generate_page.upload_hint')}
 									</span>
 								</label>
 								<input
@@ -211,9 +218,9 @@
 
 							<div>
 								<label class="block mb-1 font-medium text-sm" for="drive_link_0">
-									Or paste Google Drive link(s)
+									{$t('generate_page.drive_label')}
 									<span class="text-gray-500 font-normal block text-xs">
-										Shared as "Anyone with the link"
+										{$t('generate_page.drive_hint')}
 									</span>
 								</label>
 								<div class="flex flex-col gap-2">
@@ -230,7 +237,7 @@
 												<button
 													type="button"
 													class="px-2 text-gray-500 hover:text-red-500"
-													aria-label="Remove this link"
+													aria-label={$t('generate_page.remove_link')}
 													on:click={() => remove_drive_link(i)}>✕</button
 												>
 											{/if}
@@ -242,7 +249,7 @@
 									class="text-sm text-[#4e6e58] hover:underline mt-1"
 									on:click={add_drive_link}
 								>
-									+ Add another link
+									{$t('generate_page.add_link')}
 								</button>
 							</div>
 						</div>
@@ -256,12 +263,14 @@
 							class="shrink-0 w-7 h-7 rounded-full bg-[#B07156] text-white text-sm font-semibold flex items-center justify-center"
 							>2</span
 						>
-						<h2 class="text-xl font-semibold">Shape the quiz</h2>
+						<h2 class="text-xl font-semibold">{$t('generate_page.step2_title')}</h2>
 					</div>
 
 					<div class="grid sm:grid-cols-3 gap-4 pl-10">
 						<div>
-							<label class="block mb-1 font-medium text-sm" for="question_type">Game type</label>
+							<label class="block mb-1 font-medium text-sm" for="question_type"
+								>{$t('generate_page.game_type_label')}</label
+							>
 							<select
 								id="question_type"
 								bind:value={question_type}
@@ -274,22 +283,24 @@
 						</div>
 
 						<div>
-							<label class="block mb-1 font-medium text-sm" for="difficulty">Difficulty</label>
+							<label class="block mb-1 font-medium text-sm" for="difficulty"
+								>{$t('generate_page.difficulty_label')}</label
+							>
 							<select
 								id="difficulty"
 								bind:value={difficulty}
 								class="w-full p-2 rounded-lg border border-gray-400 bg-transparent dark:bg-gray-800"
 							>
-								<option value="easy">Easy</option>
-								<option value="medium">Medium</option>
-								<option value="university">University level</option>
-								<option value="expert">Expert / exam level</option>
+								<option value="easy">{$t('difficulty.easy')}</option>
+								<option value="medium">{$t('difficulty.medium')}</option>
+								<option value="university">{$t('difficulty.university')}</option>
+								<option value="expert">{$t('difficulty.expert')}</option>
 							</select>
 						</div>
 
 						<div>
 							<label class="block mb-1 font-medium text-sm" for="question_count"
-								>Number of questions</label
+								>{$t('generate_page.question_count_label')}</label
 							>
 							<input
 								id="question_count"
@@ -311,21 +322,27 @@
 						on:click={() => (show_ai_settings = !show_ai_settings)}
 					>
 						<span class="font-medium text-sm">
-							AI provider
+							{$t('generate_page.ai_provider_label')}
 							<span class="text-gray-500 font-normal">
 								- {uses_shared_ai_key
-									? 'using the shared key'
+									? $t('generate_page.ai_using_shared_key')
 									: has_api_key
-										? `your ${ai_provider} key`
-										: 'no key set yet'}
+										? $t('generate_page.ai_using_own_key', { provider: ai_provider })
+										: $t('generate_page.ai_no_key_set')}
 							</span>
 						</span>
-						<span class="text-gray-500 text-sm">{show_ai_settings ? 'Hide' : 'Change'}</span>
+						<span class="text-gray-500 text-sm"
+							>{show_ai_settings ? $t('generate_page.hide') : $t('generate_page.change')}</span
+						>
 					</button>
 					{#if show_ai_settings}
-						<div class="px-4 sm:px-8 pb-6 flex flex-col gap-3 border-t border-gray-200 dark:border-gray-600 pt-4">
+						<div
+							class="px-4 sm:px-8 pb-6 flex flex-col gap-3 border-t border-gray-200 dark:border-gray-600 pt-4"
+						>
 							<div>
-								<label class="block mb-1 text-sm" for="ai_provider">Provider</label>
+								<label class="block mb-1 text-sm" for="ai_provider"
+									>{$t('generate_page.provider_label')}</label
+								>
 								<select
 									id="ai_provider"
 									bind:value={ai_provider}
@@ -337,7 +354,8 @@
 							</div>
 							<div>
 								<label class="block mb-1 text-sm" for="ai_model"
-									>Model <span class="text-gray-500">(leave blank for the default)</span></label
+									>{$t('generate_page.model_label')}
+									<span class="text-gray-500">({$t('generate_page.model_hint')})</span></label
 								>
 								<input
 									id="ai_model"
@@ -350,35 +368,44 @@
 								/>
 							</div>
 							{#if uses_shared_ai_key}
-								<p class="text-sm text-gray-500">
-									Your account uses the shared server key for this provider - no key needed.
-								</p>
+								<p class="text-sm text-gray-500">{$t('generate_page.shared_key_note')}</p>
 							{:else}
 								<div>
 									<label class="block mb-1 text-sm" for="ai_api_key">
-										Your {ai_provider} API key
-										{#if has_api_key}<span class="text-green-600">(already set)</span>{/if}
+										{$t('generate_page.api_key_label', { provider: ai_provider })}
+										{#if has_api_key}<span class="text-green-600"
+												>({$t('generate_page.already_set')})</span
+											>{/if}
 									</label>
 									<input
 										id="ai_api_key"
 										type="password"
 										bind:value={ai_api_key}
-										placeholder={has_api_key ? 'Leave blank to keep the saved key' : 'Paste your API key'}
+										placeholder={has_api_key
+											? $t('generate_page.api_key_placeholder_set')
+											: $t('generate_page.api_key_placeholder_unset')}
 										class="w-full p-2 rounded-lg border border-gray-400 bg-transparent"
 									/>
 								</div>
 								<div class="sm:w-60">
-									<BrownButton type="button" on:click={save_ai_settings}>Save AI settings</BrownButton>
+									<BrownButton type="button" on:click={save_ai_settings}
+										>{$t('generate_page.save_ai_settings')}</BrownButton
+									>
 								</div>
-								{#if settings_saved}<p class="text-sm text-green-600">Saved.</p>{/if}
+								{#if settings_saved}<p class="text-sm text-green-600">
+										{$t('generate_page.saved')}
+									</p>{/if}
 							{/if}
 						</div>
 					{/if}
 				</div>
 
 				<div class="sm:w-72 sm:mx-auto w-full">
-					<BrownButton type="button" on:click={submit} disabled={source_count === 0 || title.trim() === ''}
-						>Generate quiz</BrownButton
+					<BrownButton
+						type="button"
+						on:click={submit}
+						disabled={source_count === 0 || title.trim() === ''}
+						>{$t('generate_page.submit')}</BrownButton
 					>
 				</div>
 			</div>

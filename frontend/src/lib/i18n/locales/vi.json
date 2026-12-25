@@ -161,7 +161,8 @@
         "results": "Kết quả",
         "note": "Ghi chú",
         "player_plural": "Người chơi",
-        "score": "Điểm"
+        "score": "Điểm",
+        "generate_with_ai": "Tạo bằng AI"
     },
     "editor": {
         "time_in_seconds": "Thời gian (giây)",
@@ -272,5 +273,72 @@
         "correct_answer": "{{count}} câu đúng",
         "correct_answer_plural": "{{count}} câu đúng",
         "time_taken": "Thời gian làm bài"
+    },
+    "quiz_saved": {
+        "title": "Đã lưu quiz",
+        "subtitle": "Sẵn sàng bất cứ khi nào bạn muốn.",
+        "play_now": "Chơi ngay",
+        "copy_link": "Sao chép link chia sẻ",
+        "link_copied": "Đã sao chép link",
+        "continue_editing": "Tiếp tục chỉnh sửa",
+        "back_to_dashboard": "Về Bảng điều khiển"
+    },
+    "generate_page": {
+        "headline": "Biến tài liệu thành một bộ quiz",
+        "subtitle": "Đưa cho QuizPlay một file PDF, Word, PowerPoint, Excel - hoặc một link Google Drive - AI sẽ tự soạn câu hỏi cho bạn.",
+        "loading": "Đang đọc tài liệu và soạn câu hỏi, việc này có thể mất một phút...",
+        "step1_title": "Nội dung quiz là gì?",
+        "quiz_title_label": "Tên quiz",
+        "quiz_title_placeholder": "VD: Chương 4 - Sinh học tế bào",
+        "upload_label": "Tải lên tài liệu",
+        "upload_hint": "PDF, Word, PowerPoint hoặc Excel - tối đa 5 file",
+        "drive_label": "Hoặc dán link Google Drive",
+        "drive_hint": "Đã chia sẻ ở chế độ \"Bất kỳ ai có link\"",
+        "remove_link": "Xóa link này",
+        "add_link": "+ Thêm link khác",
+        "step2_title": "Định hình bộ quiz",
+        "game_type_label": "Loại trò chơi",
+        "difficulty_label": "Độ khó",
+        "question_count_label": "Số lượng câu hỏi",
+        "ai_provider_label": "Nhà cung cấp AI",
+        "ai_using_shared_key": "đang dùng key dùng chung",
+        "ai_using_own_key": "key {{provider}} của bạn",
+        "ai_no_key_set": "chưa có key",
+        "change": "Đổi",
+        "hide": "Ẩn",
+        "provider_label": "Nhà cung cấp",
+        "model_label": "Model",
+        "model_hint": "để trống dùng mặc định",
+        "shared_key_note": "Tài khoản của bạn đang dùng key dùng chung của hệ thống cho nhà cung cấp này - không cần tự thêm key.",
+        "api_key_label": "Key {{provider}} của bạn",
+        "already_set": "đã thiết lập",
+        "api_key_placeholder_set": "Để trống để giữ key đã lưu",
+        "api_key_placeholder_unset": "Dán API key vào đây",
+        "save_ai_settings": "Lưu cài đặt AI",
+        "saved": "Đã lưu.",
+        "submit": "Tạo quiz",
+        "missing_info_title": "Thiếu thông tin",
+        "missing_info_body": "Vui lòng nhập tên quiz và đính kèm ít nhất 1 file hoặc link Google Drive.",
+        "needs_key_title": "Cần API key",
+        "needs_key_body": "Hãy thiết lập nhà cung cấp AI và API key bên dưới trước.",
+        "save_failed_title": "Không lưu được",
+        "save_failed_body": "Kiểm tra lại API key rồi thử lại.",
+        "generation_failed_title": "Tạo quiz thất bại",
+        "generation_failed_body": "Đã có lỗi xảy ra khi tạo quiz."
+    },
+    "question_type": {
+        "mix": "Trộn tất cả các loại",
+        "abcd": "Trắc nghiệm",
+        "text": "Trả lời ngắn",
+        "match_pairs": "Nối cặp",
+        "anagram": "Sắp xếp chữ cái",
+        "wordsearch": "Tìm từ",
+        "fill_blank": "Điền vào chỗ trống"
+    },
+    "difficulty": {
+        "easy": "Dễ",
+        "medium": "Trung bình",
+        "university": "Trình độ đại học",
+        "expert": "Chuyên sâu / thi cử"
     }
 }

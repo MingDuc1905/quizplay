@@ -11,12 +11,19 @@
 	import SettingsCard from '$lib/editor/settings-card.svelte';
 	import QuizCard from '$lib/editor/card.svelte';
 	import Spinner from './Spinner.svelte';
+	import StartGamePopup from '$lib/dashboard/start_game.svelte';
+	import BrownButton from '$lib/components/buttons/brown.svelte';
+	import GrayButton from '$lib/components/buttons/gray.svelte';
+	import { getLocalization } from '$lib/i18n';
+
+	const { t } = getLocalization();
 
 	let schemaInvalid = false;
 	let yupErrorMessage = '';
 
 	export let data: EditorData;
 	export let quiz_id: string | null;
+	export let submit_button_text: string | undefined = undefined;
 	let selected_question = -1;
 	let imgur_links_valid = false;
 	let pow_salt;
@@ -70,6 +77,14 @@
 	let edit_id;
 	let confirm_to_leave = true;
 	let pow_data;
+	let saved_quiz_id: string | null = null;
+	let start_game_popup = false;
+	let link_copied = false;
+
+	const copy_share_link = async () => {
+		await navigator.clipboard.writeText(`${window.location.origin}/view/${saved_quiz_id}`);
+		link_copied = true;
+	};
 
 	const getEditID = async () => {
 		let res;
@@ -114,8 +129,8 @@
 		});
 		if (res.ok) {
 			confirm_to_leave = false;
-			console.log(confirm_to_leave);
-			window.location.href = '/dashboard';
+			const saved = await res.json();
+			saved_quiz_id = saved.id;
 		} else {
 			alert('Error');
 		}
@@ -155,7 +170,7 @@
 						class="pr-2 align-middle bg-purple-400 pl-2 ml-auto whitespace-nowrap disabled:opacity-60 rounded-br-lg"
 						disabled={schemaInvalid}
 					>
-						<span>Save</span>
+						<span>{submit_button_text ?? $t('words.save')}</span>
 						<svg
 							class="w-6 h-6 inline-block"
 							fill="none"
@@ -189,3 +204,44 @@
 		</div>
 	</form>
 {/await}
+
+	{#if saved_quiz_id !== null}
+		<div
+			class="fixed inset-0 z-40 flex items-center justify-center bg-black bg-opacity-50 px-4"
+		>
+			<div class="bg-white dark:bg-gray-700 rounded-xl shadow-lg max-w-md w-full p-8 text-center">
+				<h2 class="marck-script text-4xl text-[#1f4d2e] dark:text-[#8dc63f] mb-1">
+					{$t('quiz_saved.title')}
+				</h2>
+				<p class="text-gray-500 mb-6">{$t('quiz_saved.subtitle')}</p>
+				<div class="flex flex-col gap-3">
+					<BrownButton
+						type="button"
+						on:click={() => {
+							start_game_popup = true;
+						}}>{$t('quiz_saved.play_now')}</BrownButton
+					>
+					<GrayButton type="button" on:click={copy_share_link}>
+						{link_copied ? $t('quiz_saved.link_copied') : $t('quiz_saved.copy_link')}
+					</GrayButton>
+					<div class="flex justify-center gap-4 text-sm pt-2">
+						<button
+							type="button"
+							class="text-[#4e6e58] hover:underline"
+							on:click={() => {
+								saved_quiz_id = null;
+							}}>{$t('quiz_saved.continue_editing')}</button
+						>
+						<a href="/dashboard" class="text-[#4e6e58] hover:underline"
+							>{$t('quiz_saved.back_to_dashboard')}</a
+						>
+					</div>
+				</div>
+			</div>
+		</div>
+	{/if}
+
+	{#if start_game_popup && saved_quiz_id !== null}
+		<StartGamePopup bind:quiz_id={saved_quiz_id} />
+	{/if}
+

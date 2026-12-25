@@ -18,6 +18,7 @@
 	let file_input: FileList;
 	let drive_links: string[] = [''];
 	let is_loading = false;
+	let show_ai_settings = false;
 
 	// AI provider/model + the user's own key, if they need one (not needed
 	// when uses_shared_ai_key - an admin opted this account into using the
@@ -37,6 +38,7 @@
 			ai_model = data.model ?? '';
 			has_api_key = data.has_api_key;
 			uses_shared_ai_key = data.uses_shared_ai_key;
+			show_ai_settings = !uses_shared_ai_key && !has_api_key;
 		}
 	});
 
@@ -80,10 +82,13 @@
 		drive_links = drive_links.filter((_, i) => i !== index);
 	};
 
+	$: file_count = file_input ? file_input.length : 0;
+	$: drive_link_count = drive_links.map((l) => l.trim()).filter((l) => l !== '').length;
+	$: source_count = file_count + drive_link_count;
+
 	const submit = async () => {
 		const links = drive_links.map((l) => l.trim()).filter((l) => l !== '');
-		const file_count = file_input ? file_input.length : 0;
-		if (file_count + links.length === 0 || title.trim() === '') {
+		if (source_count === 0 || title.trim() === '') {
 			alertModal.set({
 				open: true,
 				title: 'Missing info',
@@ -92,6 +97,7 @@
 			return;
 		}
 		if (needs_own_key()) {
+			show_ai_settings = true;
 			alertModal.set({
 				open: true,
 				title: 'AI key needed',
@@ -142,172 +148,239 @@
 	<title>QuizPlay - Generate from document</title>
 </svelte:head>
 
-<div class="w-screen min-h-screen flex justify-center pt-28 pb-10 px-4">
-	<div class="w-full max-w-xl bg-white dark:bg-gray-700 rounded-lg shadow-lg p-8">
-		<h1 class="text-3xl font-bold text-center mb-2">Generate a quiz from a document</h1>
-		<p class="text-center text-gray-500 mb-8">
-			Upload one or more PDF, Word, PowerPoint or Excel files and QuizPlay's AI will create a quiz from
-			all of them combined. Pick one game type, or let it mix all of them.
-		</p>
+<div class="w-screen min-h-screen flex justify-center items-start pt-28 pb-16 px-4">
+	<div class="w-full max-w-3xl">
+		<div class="text-center mb-10">
+			<h1 class="marck-script text-5xl sm:text-6xl text-[#1f4d2e] dark:text-[#8dc63f] mb-3">
+				Turn a document into a quiz
+			</h1>
+			<p class="text-gray-700 dark:text-gray-300 max-w-xl mx-auto">
+				Hand over a PDF, Word, PowerPoint or Excel file - or a Google Drive link - and QuizPlay's
+				AI writes the questions for you.
+			</p>
+		</div>
 
 		{#if is_loading}
-			<div class="flex flex-col items-center gap-4 py-10">
+			<div
+				class="bg-white dark:bg-gray-700 rounded-xl shadow-lg flex flex-col items-center gap-4 py-16"
+			>
 				<Spinner />
-				<p class="text-gray-500">
-					Reading your document and generating questions, this can take a minute...
-				</p>
+				<p class="text-gray-500">Reading your document and generating questions, this can take a minute...</p>
 			</div>
 		{:else}
-			<div class="flex flex-col gap-5">
-				<div class="rounded-lg border border-gray-400 p-4">
-					<p class="font-medium mb-3">AI provider</p>
-					<div class="flex flex-col gap-3">
+			<div class="flex flex-col gap-6">
+				<!-- Step 1: source -->
+				<div class="bg-white dark:bg-gray-700 rounded-xl shadow-lg p-6 sm:p-8">
+					<div class="flex items-baseline gap-3 mb-5">
+						<span
+							class="shrink-0 w-7 h-7 rounded-full bg-[#B07156] text-white text-sm font-semibold flex items-center justify-center"
+							>1</span
+						>
+						<h2 class="text-xl font-semibold">What are we quizzing on?</h2>
+					</div>
+
+					<div class="flex flex-col gap-4 pl-10">
 						<div>
-							<label class="block mb-1 text-sm" for="ai_provider">Provider</label>
+							<label class="block mb-1 font-medium text-sm" for="title">Quiz title</label>
+							<input
+								id="title"
+								type="text"
+								bind:value={title}
+								class="w-full p-2 rounded-lg border border-gray-400 bg-transparent"
+								placeholder="e.g. Chapter 4 - Cell Biology"
+							/>
+						</div>
+
+						<div class="grid sm:grid-cols-2 gap-4">
+							<div>
+								<label class="block mb-1 font-medium text-sm" for="file">
+									Upload file(s)
+									<span class="text-gray-500 font-normal block text-xs">
+										PDF, Word, PowerPoint or Excel - up to 5
+									</span>
+								</label>
+								<input
+									id="file"
+									type="file"
+									multiple
+									accept=".pdf,.docx,.pptx,.xlsx"
+									bind:files={file_input}
+									class="w-full p-2 rounded-lg border border-gray-400 bg-transparent text-sm"
+								/>
+							</div>
+
+							<div>
+								<label class="block mb-1 font-medium text-sm" for="drive_link_0">
+									Or paste Google Drive link(s)
+									<span class="text-gray-500 font-normal block text-xs">
+										Shared as "Anyone with the link"
+									</span>
+								</label>
+								<div class="flex flex-col gap-2">
+									{#each drive_links as link, i}
+										<div class="flex gap-2">
+											<input
+												id={`drive_link_${i}`}
+												type="text"
+												bind:value={drive_links[i]}
+												placeholder="https://drive.google.com/file/d/.../view"
+												class="w-full p-2 rounded-lg border border-gray-400 bg-transparent text-sm"
+											/>
+											{#if drive_links.length > 1}
+												<button
+													type="button"
+													class="px-2 text-gray-500 hover:text-red-500"
+													aria-label="Remove this link"
+													on:click={() => remove_drive_link(i)}>✕</button
+												>
+											{/if}
+										</div>
+									{/each}
+								</div>
+								<button
+									type="button"
+									class="text-sm text-[#4e6e58] hover:underline mt-1"
+									on:click={add_drive_link}
+								>
+									+ Add another link
+								</button>
+							</div>
+						</div>
+					</div>
+				</div>
+
+				<!-- Step 2: shape -->
+				<div class="bg-white dark:bg-gray-700 rounded-xl shadow-lg p-6 sm:p-8">
+					<div class="flex items-baseline gap-3 mb-5">
+						<span
+							class="shrink-0 w-7 h-7 rounded-full bg-[#B07156] text-white text-sm font-semibold flex items-center justify-center"
+							>2</span
+						>
+						<h2 class="text-xl font-semibold">Shape the quiz</h2>
+					</div>
+
+					<div class="grid sm:grid-cols-3 gap-4 pl-10">
+						<div>
+							<label class="block mb-1 font-medium text-sm" for="question_type">Game type</label>
 							<select
-								id="ai_provider"
-								bind:value={ai_provider}
-								class="w-full p-2 rounded-lg border border-gray-400 bg-gray-800 text-white"
+								id="question_type"
+								bind:value={question_type}
+								class="w-full p-2 rounded-lg border border-gray-400 bg-transparent dark:bg-gray-800"
 							>
-								<option value="gemini">Gemini</option>
-								<option value="claude">Claude</option>
+								{#each question_type_options as opt}
+									<option value={opt.value}>{opt.label}</option>
+								{/each}
 							</select>
 						</div>
+
 						<div>
-							<label class="block mb-1 text-sm" for="ai_model"
-								>Model <span class="text-gray-500">(leave blank for the default)</span></label
+							<label class="block mb-1 font-medium text-sm" for="difficulty">Difficulty</label>
+							<select
+								id="difficulty"
+								bind:value={difficulty}
+								class="w-full p-2 rounded-lg border border-gray-400 bg-transparent dark:bg-gray-800"
+							>
+								<option value="easy">Easy</option>
+								<option value="medium">Medium</option>
+								<option value="university">University level</option>
+								<option value="expert">Expert / exam level</option>
+							</select>
+						</div>
+
+						<div>
+							<label class="block mb-1 font-medium text-sm" for="question_count"
+								>Number of questions</label
 							>
 							<input
-								id="ai_model"
-								type="text"
-								bind:value={ai_model}
-								placeholder={ai_provider === 'claude'
-									? 'claude-haiku-5-5 or claude-sonnet-5-6'
-									: 'e.g. gemini-3.5-flash'}
+								id="question_count"
+								type="number"
+								min="1"
+								max="30"
+								bind:value={question_count}
 								class="w-full p-2 rounded-lg border border-gray-400 bg-transparent"
 							/>
 						</div>
-						{#if uses_shared_ai_key}
-							<p class="text-sm text-gray-500">
-								Your account uses the shared server key for this provider - no key needed.
-							</p>
-						{:else}
-							<div>
-								<label class="block mb-1 text-sm" for="ai_api_key">
-									Your {ai_provider} API key
-									{#if has_api_key}<span class="text-green-600">(already set)</span>{/if}
-								</label>
-								<input
-									id="ai_api_key"
-									type="password"
-									bind:value={ai_api_key}
-									placeholder={has_api_key ? 'Leave blank to keep the saved key' : 'Paste your API key'}
-									class="w-full p-2 rounded-lg border border-gray-400 bg-transparent"
-								/>
-							</div>
-							<BrownButton type="button" on:click={save_ai_settings}>Save AI settings</BrownButton>
-							{#if settings_saved}<p class="text-sm text-green-600">Saved.</p>{/if}
-						{/if}
 					</div>
 				</div>
 
-				<div>
-					<label class="block mb-1 font-medium" for="title">Quiz title</label>
-					<input
-						id="title"
-						type="text"
-						bind:value={title}
-						class="w-full p-2 rounded-lg border border-gray-400 bg-transparent"
-						placeholder="e.g. Chapter 4 - Cell Biology"
-					/>
-				</div>
-
-				<div>
-					<label class="block mb-1 font-medium" for="file"
-						>Document(s) (.pdf, .docx, .pptx, .xlsx) <span class="text-gray-500">(up to 5 total)</span></label
+				<!-- AI provider settings - tucked away, most accounts never need to open this -->
+				<div class="bg-white dark:bg-gray-700 rounded-xl shadow-lg overflow-hidden">
+					<button
+						type="button"
+						class="w-full flex items-center justify-between p-4 sm:px-8 text-left"
+						on:click={() => (show_ai_settings = !show_ai_settings)}
 					>
-					<input
-						id="file"
-						type="file"
-						multiple
-						accept=".pdf,.docx,.pptx,.xlsx"
-						bind:files={file_input}
-						class="w-full p-2 rounded-lg border border-gray-400 bg-transparent"
-					/>
-				</div>
-
-				<div>
-					<label class="block mb-1 font-medium" for="drive_link_0">
-						Or Google Drive link(s)
-						<span class="text-gray-500 font-normal"
-							>(file must be shared as "Anyone with the link")</span
-						>
-					</label>
-					<div class="flex flex-col gap-2">
-						{#each drive_links as link, i}
-							<div class="flex gap-2">
-								<input
-									id={`drive_link_${i}`}
-									type="text"
-									bind:value={drive_links[i]}
-									placeholder="https://drive.google.com/file/d/.../view"
-									class="w-full p-2 rounded-lg border border-gray-400 bg-transparent"
-								/>
-								{#if drive_links.length > 1}
-									<button
-										type="button"
-										class="px-3 text-gray-500 hover:text-red-500"
-										on:click={() => remove_drive_link(i)}>✕</button
-									>
-								{/if}
-							</div>
-						{/each}
-					</div>
-					<button type="button" class="text-sm text-blue-600 hover:underline mt-1" on:click={add_drive_link}>
-						+ Add another link
+						<span class="font-medium text-sm">
+							AI provider
+							<span class="text-gray-500 font-normal">
+								- {uses_shared_ai_key
+									? 'using the shared key'
+									: has_api_key
+										? `your ${ai_provider} key`
+										: 'no key set yet'}
+							</span>
+						</span>
+						<span class="text-gray-500 text-sm">{show_ai_settings ? 'Hide' : 'Change'}</span>
 					</button>
+					{#if show_ai_settings}
+						<div class="px-4 sm:px-8 pb-6 flex flex-col gap-3 border-t border-gray-200 dark:border-gray-600 pt-4">
+							<div>
+								<label class="block mb-1 text-sm" for="ai_provider">Provider</label>
+								<select
+									id="ai_provider"
+									bind:value={ai_provider}
+									class="w-full p-2 rounded-lg border border-gray-400 bg-transparent dark:bg-gray-800"
+								>
+									<option value="gemini">Gemini</option>
+									<option value="claude">Claude</option>
+								</select>
+							</div>
+							<div>
+								<label class="block mb-1 text-sm" for="ai_model"
+									>Model <span class="text-gray-500">(leave blank for the default)</span></label
+								>
+								<input
+									id="ai_model"
+									type="text"
+									bind:value={ai_model}
+									placeholder={ai_provider === 'claude'
+										? 'claude-haiku-5-5 or claude-sonnet-5-6'
+										: 'e.g. gemini-3.5-flash'}
+									class="w-full p-2 rounded-lg border border-gray-400 bg-transparent"
+								/>
+							</div>
+							{#if uses_shared_ai_key}
+								<p class="text-sm text-gray-500">
+									Your account uses the shared server key for this provider - no key needed.
+								</p>
+							{:else}
+								<div>
+									<label class="block mb-1 text-sm" for="ai_api_key">
+										Your {ai_provider} API key
+										{#if has_api_key}<span class="text-green-600">(already set)</span>{/if}
+									</label>
+									<input
+										id="ai_api_key"
+										type="password"
+										bind:value={ai_api_key}
+										placeholder={has_api_key ? 'Leave blank to keep the saved key' : 'Paste your API key'}
+										class="w-full p-2 rounded-lg border border-gray-400 bg-transparent"
+									/>
+								</div>
+								<div class="sm:w-60">
+									<BrownButton type="button" on:click={save_ai_settings}>Save AI settings</BrownButton>
+								</div>
+								{#if settings_saved}<p class="text-sm text-green-600">Saved.</p>{/if}
+							{/if}
+						</div>
+					{/if}
 				</div>
 
-				<div>
-					<label class="block mb-1 font-medium" for="question_type">Game type</label>
-					<select
-						id="question_type"
-						bind:value={question_type}
-						class="w-full p-2 rounded-lg border border-gray-400 bg-gray-800 text-white"
+				<div class="sm:w-72 sm:mx-auto w-full">
+					<BrownButton type="button" on:click={submit} disabled={source_count === 0 || title.trim() === ''}
+						>Generate quiz</BrownButton
 					>
-						{#each question_type_options as opt}
-							<option value={opt.value}>{opt.label}</option>
-						{/each}
-					</select>
 				</div>
-
-				<div>
-					<label class="block mb-1 font-medium" for="difficulty">Difficulty</label>
-					<select
-						id="difficulty"
-						bind:value={difficulty}
-						class="w-full p-2 rounded-lg border border-gray-400 bg-gray-800 text-white"
-					>
-						<option value="easy">Easy</option>
-						<option value="medium">Medium</option>
-						<option value="university">University level</option>
-						<option value="expert">Expert / exam level</option>
-					</select>
-				</div>
-
-				<div>
-					<label class="block mb-1 font-medium" for="question_count">Number of questions</label>
-					<input
-						id="question_count"
-						type="number"
-						min="1"
-						max="30"
-						bind:value={question_count}
-						class="w-full p-2 rounded-lg border border-gray-400 bg-transparent"
-					/>
-				</div>
-
-				<BrownButton type="button" on:click={submit}>Generate quiz</BrownButton>
 			</div>
 		{/if}
 	</div>

@@ -267,8 +267,11 @@
         "correct_answer_was": "The correct answer was:"
     },
     "editor_page": {
-        "add_an_answer": "Add an answer",
-        "right_click_to_delete": "Right-click on an answer to delete it!"
+        "empty_hint": "It's empty!",
+        "no_title": "No title...",
+        "confirm_delete_question": "Do you really want to delete this question?",
+        "empty_hint_short": "Empty...",
+        "unknown_question_type": "Unknown question type (shouldn't happen)"
     },
     "dashboard": {
         "search_for_own_quizzes": "Search for your own quizzes",
@@ -380,7 +383,8 @@
         "anagram": "Anagram",
         "wordsearch": "Wordsearch",
         "fill_blank": "Fill blank",
-        "match_pairs_hint": "Tap a left item, then its matching right item"
+        "match_pairs_hint": "Tap a left item, then its matching right item",
+        "slide": "Slide"
     },
     "difficulty": {
         "easy": "Easy",
@@ -394,9 +398,27 @@
         "login_to_download": "You need to be logged in to download a game",
         "copy_link": "Copy share link",
         "link_copied": "Link copied",
-        "view_on_kahoot": "View on Kahoot!"
+        "view_on_kahoot": "View on Kahoot!",
+        "range_description": "All numbers between {{min_correct}} and {{max_correct}} are correct, where numbers between {{min}} and {{max}} can be selected."
     },
     "remote_page": {
         "no_game_pin": "No game PIN was given. Start a game from your Dashboard and use its \"Join as remote\" link."
+    },
+    "start_game_popup": {
+        "captcha_enabled": "Captcha enabled",
+        "captcha_disabled": "Captcha disabled",
+        "captcha_explanation": "If enabled, Google's ReCaptcha will load in the browser of players. Only enable if you really need it, since you need the consent of EVERY player to load the captcha.",
+        "normal_title": "Normal",
+        "normal_description": "Question and answer will only be shown on the host's screen, like Kahoot!. Players only get colored buttons with matching symbols on their own screen.",
+        "old_school_title": "Old-School",
+        "old_school_description": "Questions and images are shown on both the host's screen and the screen of the players.",
+        "custom_field": "Custom Field",
+        "custom_field_placeholder": "Phone Number or Email",
+        "qpc_tippy": "QuizPlayControllers are small physical devices to play QuizPlay. Click to learn more.",
+        "qpc_enabled": "are enabled",
+        "qpc_disabled": "are disabled",
+        "start_game": "Start Game",
+        "start_failed_title": "Start failed",
+        "start_failed_body": "Failed to start game, {{error}}"
     }
 }

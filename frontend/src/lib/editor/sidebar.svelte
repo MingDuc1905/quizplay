@@ -9,6 +9,9 @@
 	import { reach } from 'yup';
 	import { ABCDQuestionSchema, dataSchema } from '../yupSchemas';
 	import { createTippy } from 'svelte-tippy';
+	import { getLocalization } from '$lib/i18n';
+
+	const { t } = getLocalization();
 
 	export let data: EditorData;
 	export let selected_question = -1;
@@ -99,7 +102,7 @@
 		on:click={() => setSelectedQuestion(-1)}
 	>
 		<div
-			use:tippy={{ content: data.title === '' ? "It's empty!" : data.title }}
+			use:tippy={{ content: data.title === '' ? $t('editor_page.empty_hint') : data.title }}
 			class="m-1 border border-gray-500 rounded-lg p-0.5 transition"
 			class:border-red-600={!reach(dataSchema, 'title').isValidSync(data.title)}
 			class:border-solid={!reach(dataSchema, 'title').isValidSync(data.title)}
@@ -113,12 +116,12 @@
 				{#if data.title}
 					{@html data.title}
 				{:else}
-					<i>No title...</i>
+					<i>{$t('editor_page.no_title')}</i>
 				{/if}
 			</p>
 		</div>
 		<div
-			use:tippy={{ content: data.description === '' ? "It's empty!" : data.description }}
+			use:tippy={{ content: data.description === '' ? $t('editor_page.empty_hint') : data.description }}
 			class="m-1 border border-gray-500 rounded-lg p-0.5 transition"
 			class:border-red-600={!reach(dataSchema, 'description').isValidSync(data.description)}
 			class:border-solid={!reach(dataSchema, 'description').isValidSync(data.description)}
@@ -156,7 +159,7 @@
 							d="M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2 2 2 0 012 2v2.945M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2 2 0 012 2 2 2 0 104 0 2 2 0 012-2h1.064M15 20.488V18a2 2 0 012-2h3.064M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
 						/>
 					</svg>
-					<span>Public</span>
+					<span>{$t('words.public')}</span>
 				{:else}
 					<svg
 						class="w-5 h-5 inline-block"
@@ -172,7 +175,7 @@
 							d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21"
 						/>
 					</svg>
-					<span>Private</span>
+					<span>{$t('words.private')}</span>
 				{/if}
 			</button>
 		</div>
@@ -191,7 +194,7 @@
 				class="rounded-full absolute -top-3 -right-3 opacity-70 hover:opacity-100 transition"
 				type="button"
 				on:click={() => {
-					if (confirm('Do you really want to delete this Question?')) {
+					if (confirm($t('editor_page.confirm_delete_question'))) {
 						selected_question = selected_question - 1;
 						data.questions.splice(index, 1);
 						data.questions = data.questions;
@@ -214,7 +217,7 @@
 				</svg>
 			</button>
 			<div
-				use:tippy={{ content: question.question === '' ? 'No title' : question.question }}
+				use:tippy={{ content: question.question === '' ? $t('editor_page.no_title') : question.question }}
 				class="m-1 border border-gray-500 rounded-lg p-0.5"
 			>
 				<h1
@@ -225,7 +228,7 @@
 					class:dark:text-black={index === selected_question}
 				>
 					{#if question.question === ''}
-						<span class="italic text-gray-500">No title...</span>
+						<span class="italic text-gray-500">{$t('editor_page.no_title')}</span>
 					{:else}
 						{@html question.question}
 					{/if}
@@ -257,10 +260,10 @@
 									'answer'
 								).isValidSync(answer.answer)}
 								use:tippy={{
-									content: answer.answer === '' ? 'Empty...' : answer.answer
+									content: answer.answer === '' ? $t('editor_page.empty_hint_short') : answer.answer
 								}}
 								>{#if answer.answer === ''}
-									<i>Empty...</i>
+									<i>{$t('editor_page.empty_hint_short')}</i>
 								{:else}
 									{answer.answer}
 								{/if}</span
@@ -287,10 +290,10 @@
 									'answer'
 								).isValidSync(answer.answer)}
 								use:tippy={{
-									content: answer.answer === '' ? 'Empty...' : answer.answer
+									content: answer.answer === '' ? $t('editor_page.empty_hint_short') : answer.answer
 								}}
 								>{#if answer.answer === ''}
-									<i>Empty...</i>
+									<i>{$t('editor_page.empty_hint_short')}</i>
 								{:else}
 									{answer.answer}
 								{/if}</span
@@ -349,9 +352,9 @@
 					</ol>
 				{/if}
 			{:else if question.type === QuizQuestionType.SLIDE}
-				<p>Slide!</p>
+				<p>{$t('question_type.slide')}</p>
 			{:else}
-				<p>Unknown Question Type (shouldn't happen)</p>
+				<p>{$t('editor_page.unknown_question_type')}</p>
 			{/if}
 		</div>
 	{/each}
@@ -365,7 +368,7 @@
 				data.questions = [...data.questions, { ...empty_question }];
 			}}
 		>
-			<span class="w-full text-center">Question</span>
+			<span class="w-full text-center">{$t('question_type.abcd')}</span>
 			<svg
 				class="w-5/6 m-auto"
 				fill="none"
@@ -388,7 +391,7 @@
 				data.questions = [...data.questions, { ...empty_match_pairs }];
 			}}
 		>
-			<span class="w-full text-center">Match pairs</span>
+			<span class="w-full text-center">{$t('question_type.match_pairs')}</span>
 			<svg
 				class="w-5/6 m-auto"
 				fill="none"
@@ -411,7 +414,7 @@
 				data.questions = [...data.questions, { ...empty_anagram }];
 			}}
 		>
-			<span class="w-full text-center">Anagram</span>
+			<span class="w-full text-center">{$t('question_type.anagram')}</span>
 			<svg
 				class="w-5/6 m-auto"
 				fill="none"
@@ -434,7 +437,7 @@
 				data.questions = [...data.questions, { ...empty_wordsearch }];
 			}}
 		>
-			<span class="w-full text-center">Wordsearch</span>
+			<span class="w-full text-center">{$t('question_type.wordsearch')}</span>
 			<svg
 				class="w-5/6 m-auto"
 				fill="none"
@@ -457,7 +460,7 @@
 				data.questions = [...data.questions, { ...empty_fill_blank }];
 			}}
 		>
-			<span class="w-full text-center">Fill blank</span>
+			<span class="w-full text-center">{$t('question_type.fill_blank')}</span>
 			<svg
 				class="w-5/6 m-auto"
 				fill="none"
@@ -480,7 +483,7 @@
 				data.questions = [...data.questions, { ...empy_slide }];
 			}}
 		>
-			<span class="w-full text-center">Slide</span>
+			<span class="w-full text-center">{$t('question_type.slide')}</span>
 			<svg
 				class="w-5/6 m-auto"
 				fill="none"

@@ -607,7 +607,7 @@
 			<div class="flex flex-wrap gap-2 justify-center">
 				{#each question.answers as a}
 					<span
-						class="px-2 py-1 rounded-lg text-sm"
+						class="px-2 py-1 rounded-lg text-sm text-black"
 						class:bg-green-500={ws_found.includes(a.word.toUpperCase())}
 						class:bg-gray-300={!ws_found.includes(a.word.toUpperCase())}
 					>

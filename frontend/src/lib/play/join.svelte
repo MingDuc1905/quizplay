@@ -187,6 +187,7 @@
 				bind:value={game_pin}
 				maxlength="6"
 				inputmode="numeric"
+				aria-label={$t('words.game_pin')}
 			/>
 			<!--				use:tippy={{content: "Please enter the game pin", sticky: true, placement: 'top'}}-->
 
@@ -207,12 +208,14 @@
 				class="border border-gray-400 self-center text-center text-black ring-0 outline-none p-2 rounded-lg focus:shadow-2xl transition-all"
 				bind:value={username}
 				maxlength="17"
+				aria-label={$t('words.username')}
 			/>
 			{#if custom_field}
 				<h1 class="text-lg text-center">{custom_field}</h1>
 				<input
 					class="border border-gray-400 self-center text-center text-black ring-0 outline-none p-2 rounded-lg focus:shadow-2xl transition-all"
 					bind:value={custom_field_value}
+					aria-label={custom_field}
 				/>
 			{/if}
 

@@ -222,9 +222,12 @@
 						</div>
 					{:else if question.type === QuizQuestionType.RANGE}
 						<p class="m-1 text-center">
-							All numbers between {question.answers.min_correct}
-							and {question.answers.max_correct} are correct, where numbers between {question
-								.answers.min} and {question.answers.max} can be selected.
+							{$t('view_page.range_description', {
+								min_correct: question.answers.min_correct,
+								max_correct: question.answers.max_correct,
+								min: question.answers.min,
+								max: question.answers.max
+							})}
 						</p>
 					{:else if question.type === QuizQuestionType.ORDER}
 						<ul class="flex flex-col gap-4 m-4 p-6">

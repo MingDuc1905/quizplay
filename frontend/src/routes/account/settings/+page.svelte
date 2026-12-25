@@ -101,7 +101,11 @@
 		api_keys = get_api_keys();
 	};
 	const formatDate = (date: string): string => {
-		const dt = DateTime.fromISO(date);
+		// Luxon falls back to the browser's own locale when none is set,
+		// which can disagree with the language the user actually picked in
+		// the app (stored separately in localStorage) - keep them in sync.
+		const locale = (typeof localStorage !== 'undefined' && localStorage.getItem('language')) || 'en';
+		const dt = DateTime.fromISO(date).setLocale(locale);
 		return dt.toLocaleString(DateTime.DATETIME_MED);
 	};
 

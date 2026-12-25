@@ -138,9 +138,9 @@
 				{@html quiz.title}
 			</button>
 			{#if quiz.description}
-				<p class="text-sm text-gray-500 line-clamp-2 mb-2 break-words">{@html quiz.description}</p>
+				<p class="text-sm text-gray-500 dark:text-gray-300 line-clamp-2 mb-2 break-words">{@html quiz.description}</p>
 			{/if}
-			<div class="flex items-center gap-2 text-sm text-gray-500 mb-4">
+			<div class="flex items-center gap-2 text-sm text-gray-500 dark:text-gray-300 mb-4">
 				<span
 					>{quiz.questions.length}
 					{$t('words.question', { count: quiz.questions.length })}</span

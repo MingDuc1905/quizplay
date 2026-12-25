@@ -180,7 +180,7 @@
 							</div>
 						</div>
 						<div
-							class="ring-1 ring-gray-500 focus:outline-none rounded-lg m-4 py-2"
+							class="ring-1 ring-gray-500 focus:outline-none rounded-lg m-4 px-3 py-2"
 							class:ring-red-700={$errors.privacy_accept !== null}
 							class:ring-green-600={$touched.privacy_accept === true &&
 								$errors.privacy_accept === null}
@@ -195,7 +195,7 @@
 							</label>
 						</div>
 						<div
-							class="ring-1 ring-gray-500 focus:outline-none rounded-lg m-4 py-2"
+							class="ring-1 ring-gray-500 focus:outline-none rounded-lg m-4 px-3 py-2"
 							class:ring-red-700={$errors.tos_accept !== null}
 							class:ring-green-600={$touched.tos_accept === true &&
 								$errors.tos_accept === null}

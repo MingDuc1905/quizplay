@@ -267,8 +267,11 @@
         "correct_answer_was": "Đáp án đúng là:"
     },
     "editor_page": {
-        "add_an_answer": "Thêm đáp án",
-        "right_click_to_delete": "Nhấp chuột phải vào đáp án để xóa!"
+        "empty_hint": "Chưa có nội dung!",
+        "no_title": "Chưa có tiêu đề...",
+        "confirm_delete_question": "Bạn có chắc muốn xóa câu hỏi này?",
+        "empty_hint_short": "Trống...",
+        "unknown_question_type": "Loại câu hỏi không xác định (không nên xảy ra)"
     },
     "dashboard": {
         "search_for_own_quizzes": "Tìm bộ câu hỏi của bạn",
@@ -380,7 +383,8 @@
         "anagram": "Sắp xếp chữ cái",
         "wordsearch": "Tìm từ",
         "fill_blank": "Điền vào chỗ trống",
-        "match_pairs_hint": "Chạm vào 1 mục bên trái, rồi mục bên phải tương ứng"
+        "match_pairs_hint": "Chạm vào 1 mục bên trái, rồi mục bên phải tương ứng",
+        "slide": "Slide"
     },
     "difficulty": {
         "easy": "Dễ",
@@ -394,9 +398,27 @@
         "login_to_download": "Bạn cần đăng nhập để tải bộ câu hỏi",
         "copy_link": "Sao chép link chia sẻ",
         "link_copied": "Đã sao chép link",
-        "view_on_kahoot": "Xem trên Kahoot!"
+        "view_on_kahoot": "Xem trên Kahoot!",
+        "range_description": "Mọi số từ {{min_correct}} đến {{max_correct}} đều đúng, trong khi số có thể chọn nằm từ {{min}} đến {{max}}."
     },
     "remote_page": {
         "no_game_pin": "Không có mã PIN trò chơi. Hãy bắt đầu một trò chơi từ Bảng điều khiển và dùng liên kết \"Vào làm điều khiển từ xa\"."
+    },
+    "start_game_popup": {
+        "captcha_enabled": "Đã bật Captcha",
+        "captcha_disabled": "Đã tắt Captcha",
+        "captcha_explanation": "Nếu bật, ReCaptcha của Google sẽ tải trên trình duyệt người chơi. Chỉ bật khi thật sự cần, vì cần sự đồng ý của TẤT CẢ người chơi để tải captcha.",
+        "normal_title": "Bình thường",
+        "normal_description": "Câu hỏi và đáp án chỉ hiện trên màn hình host, giống Kahoot!. Người chơi chỉ thấy các nút màu có ký hiệu tương ứng trên màn hình của họ.",
+        "old_school_title": "Kiểu cũ",
+        "old_school_description": "Câu hỏi và hình ảnh hiện trên cả màn hình host lẫn màn hình người chơi.",
+        "custom_field": "Trường tùy chỉnh",
+        "custom_field_placeholder": "Số điện thoại hoặc Email",
+        "qpc_tippy": "QuizPlayControllers là thiết bị vật lý nhỏ để chơi QuizPlay. Bấm để tìm hiểu thêm.",
+        "qpc_enabled": "đang bật",
+        "qpc_disabled": "đang tắt",
+        "start_game": "Bắt đầu trò chơi",
+        "start_failed_title": "Không thể bắt đầu",
+        "start_failed_body": "Không thể bắt đầu trò chơi, {{error}}"
     }
 }

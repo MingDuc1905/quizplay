@@ -63,6 +63,7 @@
 				class="px-5 py-2 bg-[#B07156] text-black rounded-lg hover:opacity-80 transition disabled:opacity-50 disabled:cursor-not-allowed"
 				disabled={search_term.length <= 2}
 				type="submit"
+				aria-label={$t('words.search')}
 			>
 				<svg
 					aria-hidden="true"

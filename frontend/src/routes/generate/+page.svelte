@@ -26,6 +26,7 @@
 	// when uses_shared_ai_key - an admin opted this account into using the
 	// server's own key instead).
 	let ai_provider = 'gemini';
+	const provider_display_name = (p: string) => (p === 'claude' ? 'Claude' : 'Gemini');
 	let ai_model = '';
 	let ai_api_key = '';
 	let has_api_key = false;
@@ -327,7 +328,7 @@
 								- {uses_shared_ai_key
 									? $t('generate_page.ai_using_shared_key')
 									: has_api_key
-										? $t('generate_page.ai_using_own_key', { provider: ai_provider })
+										? $t('generate_page.ai_using_own_key', { provider: provider_display_name(ai_provider) })
 										: $t('generate_page.ai_no_key_set')}
 							</span>
 						</span>
@@ -372,7 +373,7 @@
 							{:else}
 								<div>
 									<label class="block mb-1 text-sm" for="ai_api_key">
-										{$t('generate_page.api_key_label', { provider: ai_provider })}
+										{$t('generate_page.api_key_label', { provider: provider_display_name(ai_provider) })}
 										{#if has_api_key}<span class="text-green-600"
 												>({$t('generate_page.already_set')})</span
 											>{/if}

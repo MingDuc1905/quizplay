@@ -11,8 +11,14 @@
 	import Spinner from '$lib/Spinner.svelte';
 	import { onMount } from 'svelte';
 	import { createTippy } from 'svelte-tippy';
+	import { getLocalization } from '$lib/i18n';
+
+	const { t } = getLocalization();
 
 	export let quiz_id;
+	const close = () => {
+		quiz_id = null;
+	};
 	let captcha_selected = false;
 	let selected_game_mode = 'kahoot';
 	let loading = false;
@@ -54,8 +60,8 @@
 		if (res.status !== 200) {
 			alertModal.set({
 				open: true,
-				title: 'Start failed',
-				body: `Failed to start game, ${await res.text()}`
+				title: $t('start_game_popup.start_failed_title'),
+				body: $t('start_game_popup.start_failed_body', { error: await res.text() })
 			});
 			alertModal.subscribe((_) => {
 				window.location.assign('/account/login?returnTo=/dashboard');
@@ -71,14 +77,32 @@
 	};
 </script>
 
+<!-- svelte-ignore a11y-click-events-have-key-events -->
+<!-- svelte-ignore a11y-no-static-element-interactions -->
 <div
-	class="fixed top-0 left-0 flex justify-center w-screen h-screen bg-black bg-opacity-60 z-50 text-black"
+	class="fixed top-0 left-0 flex justify-center w-full h-screen bg-black bg-opacity-60 z-50 text-black"
 	transition:fade={{ duration: 100 }}
+	on:click|self={close}
 >
 	<div
-		class="w-5/6 h-5/6 bg-black m-auto rounded-lg shadow-lg p-4 flex flex-col"
+		class="w-5/6 h-5/6 bg-black m-auto rounded-lg shadow-lg p-4 flex flex-col relative"
 		style="background-image: url({StartGameBackground}); background-color: #DFDBE5;"
 	>
+		<button
+			type="button"
+			class="absolute top-2 right-2 w-8 h-8 flex items-center justify-center rounded-full hover:bg-black hover:bg-opacity-10 transition"
+			on:click={close}
+			aria-label={$t('words.close')}
+		>
+			<svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+				<path
+					stroke-linecap="round"
+					stroke-linejoin="round"
+					stroke-width="2"
+					d="M6 18L18 6M6 6l12 12"
+				/>
+			</svg>
+		</button>
 		<div class="flex justify-center w-full">
 			<label
 				for="large-toggle"
@@ -96,18 +120,17 @@
 					class="w-14 h-7 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-300 dark:peer-focus:ring-blue-800 rounded-full peer dark:bg-gray-700 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-0.5 after:left-[4px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-6 after:w-6 after:transition-all dark:border-gray-600 peer-checked:bg-blue-600"
 				/>
 				<span class="ml-3 text-sm font-medium text-gray-900"
-					>Captcha {captcha_selected ? 'enabled' : 'disabled'}</span
+					>{captcha_selected
+						? $t('start_game_popup.captcha_enabled')
+						: $t('start_game_popup.captcha_disabled')}</span
 				>
 			</label>
 		</div>
 		{#if captcha_selected}
 			<div class="flex justify-center mt-2" in:fade>
 				<p class="w-1/3">
-					If enabled, Google's ReCaptcha will load in the browser of players. Only enable
-					if you really need it, since you need the consent of <b>EVERY</b> player to load
-					the captcha.
+					{$t('start_game_popup.captcha_explanation')}
 				</p>
-				<!-- Todo: Add translation  -->
 			</div>
 		{/if}
 
@@ -119,11 +142,9 @@
 					selected_game_mode = 'kahoot';
 				}}
 			>
-				<h2 class="text-center text-2xl">Normal</h2>
+				<h2 class="text-center text-2xl">{$t('start_game_popup.normal_title')}</h2>
 				<p>
-					Question and answer will only be shown on admins screen, like Kahoot!. The
-					players will only have colored buttons with symbols matching these on the screen
-					of the admin.
+					{$t('start_game_popup.normal_description')}
 				</p>
 			</div>
 			<div
@@ -133,19 +154,19 @@
 					selected_game_mode = 'normal';
 				}}
 			>
-				<h2 class="text-center text-2xl">Old-School</h2>
+				<h2 class="text-center text-2xl">{$t('start_game_popup.old_school_title')}</h2>
 				<p>
-					Questions and images will be shown on both admins screen and on the screen of
-					the players
+					{$t('start_game_popup.old_school_description')}
 				</p>
 			</div>
 		</div>
 		<div class="flex justify-center items-center my-auto">
-			<label class="mr-4">Custom Field</label>
+			<label class="mr-4">{$t('start_game_popup.custom_field')}</label>
 			<input
 				bind:value={custom_field}
 				class="rounded-lg p-2 outline-none placeholder:italic"
-				placeholder="Phone Number or Email"
+				placeholder={$t('start_game_popup.custom_field_placeholder')}
+				aria-label={$t('start_game_popup.custom_field')}
 			/>
 		</div>
 		<div class="flex justify-center w-full my-auto">
@@ -169,12 +190,13 @@
 						href="/controller"
 						target="_blank"
 						use:tippy={{
-							content:
-								'QuizPlayControllers are small physical devices to play QuizPlay. Click to learn more.'
+							content: $t('start_game_popup.qpc_tippy')
 						}}
 						class="decoration-dashed underline cursor-help">QuizPlayControllers</a
 					>
-					are {cqcs_enabled ? 'enabled' : 'disabled'}</span
+					{cqcs_enabled
+						? $t('start_game_popup.qpc_enabled')
+						: $t('start_game_popup.qpc_disabled')}</span
 				>
 			</label>
 		</div>
@@ -188,7 +210,7 @@
 			{#if loading}
 				<Spinner my_20={false} />
 			{:else}
-				Start Game
+				{$t('start_game_popup.start_game')}
 			{/if}
 		</button>
 	</div>

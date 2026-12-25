@@ -61,11 +61,13 @@
 				shiftEnterMode: BalloonEditor.ENTER_BR
 			},
 			toolbar: [
+				// strikethrough/superscript/subscript are commented out of
+				// this build above (BalloonEditor.builtinPlugins never
+				// loads them) - listing them in the toolbar anyway just
+				// logged a "toolbarview-item-unavailable" warning per item,
+				// every time this editor mounted.
 				'bold',
 				'italic',
-				'strikethrough',
-				'superscript',
-				'subscript',
 				'|',
 				'undo',
 				'redo'
@@ -73,7 +75,6 @@
 		})
 			.then((newEditor) => {
 				editor = newEditor;
-				console.log(editor);
 				editor.setData(text);
 				editor.model.document.on('change:data', () => {
 					triggerChange();

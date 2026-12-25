@@ -82,28 +82,15 @@
 	<title>QuizPlay - Dashboard</title>
 </svelte:head>
 
-<div class="min-h-screen flex flex-col">
+<div class="min-h-screen flex flex-col pt-8 px-4">
 	{#await getData()}
-		<svg class="h-8 w-8 animate-spin mx-auto my-20" viewBox="3 3 18 18">
-			<path
-				class="fill-black"
-				d="M12 5C8.13401 5 5 8.13401 5 12C5 15.866 8.13401 19 12 19C15.866 19 19 15.866 19 12C19 8.13401 15.866 5 12 5ZM3 12C3 7.02944 7.02944 3 12 3C16.9706 3 21 7.02944 21 12C21 16.9706 16.9706 21 12 21C7.02944 21 3 16.9706 3 12Z"
-			/>
-			<path
-				class="fill-blue-100"
-				d="M16.9497 7.05015C14.2161 4.31648 9.78392 4.31648 7.05025 7.05015C6.65973 7.44067 6.02656 7.44067 5.63604 7.05015C5.24551 6.65962 5.24551 6.02646 5.63604 5.63593C9.15076 2.12121 14.8492 2.12121 18.364 5.63593C18.7545 6.02646 18.7545 6.65962 18.364 7.05015C17.9734 7.44067 17.3403 7.44067 16.9497 7.05015Z"
-			/>
-		</svg>
+		<Spinner />
 	{:then quizzes}
-		<div class="flex flex-col w-fit mx-auto">
-			<!--		<button
-					class='px-4 py-2 font-medium tracking-wide text-gray-500 whitespace-nowrap dark:text-gray-400 capitalize transition-colors dark:bg-gray-700 duration-200 transform bg-[#B07156] rounded-md hover:bg-green-600 focus:outline-none focus:ring focus:ring-blue-300 focus:ring-opacity-80'>
-					Primary
-				</button>-->
-			<div class="w-full grid grid-cols-4 gap-2">
+		<div class="flex flex-col w-full max-w-5xl mx-auto gap-6">
+			<div class="grid grid-cols-2 sm:grid-cols-5 gap-3">
 				<BrownButton href="/create">{$t('words.create')}</BrownButton>
-				<BrownButton href="/import">{$t('words.import')}</BrownButton>
 				<BrownButton href="/generate">{$t('words.generate_with_ai')}</BrownButton>
+				<BrownButton href="/import">{$t('words.import')}</BrownButton>
 				<BrownButton href="/results">{$t('words.results')}</BrownButton>
 				<BrownButton href="/account/settings">
 					{$t('words.settings')}
@@ -113,15 +100,17 @@
 				{#await import('$lib/dashboard/main_slider.svelte')}
 					<Spinner />
 				{:then c}
-					<div class="flex justify-center pt-4 w-full">
-						<div>
-							<div>
-								<input
-									bind:value={search_term}
-									class="p-2 rounded-lg outline-none text-center w-96 dark:bg-gray-700"
-									placeholder={$t('dashboard.search_for_own_quizzes')}
-								/>
+					<div class="flex justify-center w-full">
+						<div class="relative w-full max-w-md">
+							<input
+								bind:value={search_term}
+								class="w-full p-2 pr-10 rounded-lg outline-none text-center border border-gray-300 dark:border-gray-600 dark:bg-gray-700"
+								placeholder={$t('dashboard.search_for_own_quizzes')}
+							/>
+							{#if search_term !== ''}
 								<button
+									class="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
+									aria-label={$t('words.close')}
 									on:click={() => {
 										search_term = '';
 										quizzes_to_show = quizzes;
@@ -129,7 +118,7 @@
 									}}
 								>
 									<svg
-										class="h-8 inline-block"
+										class="h-6 inline-block"
 										fill="none"
 										stroke="currentColor"
 										viewBox="0 0 24 24"
@@ -143,15 +132,18 @@
 										/>
 									</svg>
 								</button>
-							</div>
+							{/if}
 						</div>
 					</div>
 					<svelte:component this={c.default} bind:quizzes={quizzes_to_show} />
 				{/await}
 			{:else}
-				<p>
-					{$t('overview_page.no_quizzes')}
-				</p>
+				<div class="bg-white dark:bg-gray-700 rounded-xl shadow-lg p-10 text-center max-w-lg mx-auto">
+					<p class="marck-script text-3xl text-[#1f4d2e] dark:text-[#8dc63f] mb-2">
+						{$t('overview_page.no_quizzes')}
+					</p>
+					<p class="text-gray-500 text-sm">{$t('dashboard.empty_hint')}</p>
+				</div>
 			{/if}
 		</div>
 	{:catch err}

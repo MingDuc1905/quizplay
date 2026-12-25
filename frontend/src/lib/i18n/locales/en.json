@@ -230,7 +230,8 @@
         "right_click_to_delete": "Right-click on an answer to delete it!"
     },
     "dashboard": {
-        "search_for_own_quizzes": "Search for your own quizzes"
+        "search_for_own_quizzes": "Search for your own quizzes",
+        "empty_hint": "Create one, import from Kahoot!, or let AI write one from a document."
     },
     "footer": {
         "self_ads": "Made with ❤️ by {{mawoka_link}} and with the help of {{others_link}}.",
@@ -340,5 +341,13 @@
         "medium": "Medium",
         "university": "University level",
         "expert": "Expert / exam level"
+    },
+    "view_page": {
+        "made_by": "Made by",
+        "login_to_start": "You need to be logged in to start a game",
+        "login_to_download": "You need to be logged in to download a game",
+        "copy_link": "Copy share link",
+        "link_copied": "Link copied",
+        "view_on_kahoot": "View on Kahoot!"
     }
 }

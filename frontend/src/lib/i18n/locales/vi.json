@@ -230,7 +230,8 @@
         "right_click_to_delete": "Nhấp chuột phải vào đáp án để xóa!"
     },
     "dashboard": {
-        "search_for_own_quizzes": "Tìm bộ câu hỏi của bạn"
+        "search_for_own_quizzes": "Tìm bộ câu hỏi của bạn",
+        "empty_hint": "Tạo mới, nhập từ Kahoot!, hoặc để AI soạn từ một tài liệu."
     },
     "footer": {
         "self_ads": "Được tạo với ❤️ bởi {{mawoka_link}} và sự giúp đỡ của {{others_link}}.",
@@ -340,5 +341,13 @@
         "medium": "Trung bình",
         "university": "Trình độ đại học",
         "expert": "Chuyên sâu / thi cử"
+    },
+    "view_page": {
+        "made_by": "Tạo bởi",
+        "login_to_start": "Bạn cần đăng nhập để bắt đầu trò chơi",
+        "login_to_download": "Bạn cần đăng nhập để tải bộ câu hỏi",
+        "copy_link": "Sao chép link chia sẻ",
+        "link_copied": "Đã sao chép link",
+        "view_on_kahoot": "Xem trên Kahoot!"
     }
 }

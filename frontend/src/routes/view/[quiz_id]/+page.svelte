@@ -13,6 +13,13 @@
 	import { onMount } from 'svelte';
 	import Spinner from '$lib/Spinner.svelte';
 	import GrayButton from '$lib/components/buttons/gray.svelte';
+	import BrownButton from '$lib/components/buttons/brown.svelte';
+
+	let link_copied = false;
+	const copy_share_link = async () => {
+		await navigator.clipboard.writeText(window.location.href);
+		link_copied = true;
+	};
 
 	const tippy = createTippy({
 		arrow: true,
@@ -65,67 +72,83 @@
 	<title>QuizPlay - View {quiz.title}</title>
 </svelte:head>
 
-<div>
-	<h1 class="text-4xl text-center">{@html quiz.title}</h1>
-	<div class="text-center">
-		<p>{@html quiz.description}</p>
-	</div>
-	<p class="text-center">
-		Made by <a href="/user/{quiz.user_id.id}" class="underline">@{quiz.user_id.username}</a>
-	</p>
-	{#if quiz.cover_image}
-		<div class="flex justify-center align-middle items-center">
-			<div class="h-[15vh] m-auto w-auto my-3">
-				<img
-					class="max-h-full max-w-full block"
-					src={quiz.cover_image}
-					alt="Not provided"
-				/>
+<div class="w-full min-h-screen pt-8 pb-16 px-4">
+	<div class="max-w-2xl mx-auto bg-white dark:bg-gray-700 rounded-xl shadow-lg p-6 sm:p-10 mb-8">
+		<h1 class="marck-script text-4xl sm:text-5xl text-[#1f4d2e] dark:text-[#8dc63f] text-center mb-2">
+			{@html quiz.title}
+		</h1>
+		{#if quiz.description}
+			<div class="text-center text-gray-600 dark:text-gray-300">
+				<p>{@html quiz.description}</p>
 			</div>
-		</div>
-	{/if}
-	<div class="text-center text-sm pt-1 mb-4">
-		<ImportedOrNot imported={quiz.imported_from_kahoot} />
-	</div>
-	<div class="flex flex-col justify-center">
-		<div class="mx-auto flex flex-col gap-2 justify-center w-fit">
-			{#if quiz.imported_from_kahoot && quiz.kahoot_id}
-				<div class="w-full">
-					<GrayButton
-						href="https://create.kahoot.it/details/{quiz.kahoot_id}"
-						target="_blank"
-					>
-						View on <i>Kahoot!</i>
-					</GrayButton>
+		{/if}
+		<p class="text-center text-sm text-gray-500 mt-2">
+			{$t('view_page.made_by')}
+			<a href="/user/{quiz.user_id.id}" class="underline">@{quiz.user_id.username}</a>
+		</p>
+		{#if quiz.cover_image}
+			<div class="flex justify-center align-middle items-center">
+				<div class="h-[15vh] m-auto w-auto my-3">
+					<img
+						class="max-h-full max-w-full block rounded-lg"
+						src={quiz.cover_image}
+						alt="Not provided"
+					/>
 				</div>
+			</div>
+		{/if}
+		<div class="text-center text-sm pt-1 mb-4">
+			<ImportedOrNot imported={quiz.imported_from_kahoot} />
+		</div>
+
+		<div class="flex flex-col gap-2 max-w-xs mx-auto">
+			{#if logged_in}
+				<BrownButton
+					on:click={() => {
+						start_game = quiz.id;
+					}}
+				>
+					{$t('words.start')}
+				</BrownButton>
+			{:else}
+				<div use:tippy={{ content: $t('view_page.login_to_start') }}>
+					<BrownButton disabled={true}>
+						{$t('words.start')}
+					</BrownButton>
+				</div>
+			{/if}
+			<GrayButton on:click={copy_share_link}>
+				{link_copied ? $t('view_page.link_copied') : $t('view_page.copy_link')}
+			</GrayButton>
+			<GrayButton href="/practice?quiz_id={quiz.id}">
+				{$t('words.practice')}
+			</GrayButton>
+			{#if quiz.imported_from_kahoot && quiz.kahoot_id}
+				<GrayButton href="https://create.kahoot.it/details/{quiz.kahoot_id}" target="_blank">
+					{$t('view_page.view_on_kahoot')}
+				</GrayButton>
 			{/if}
 			{#if logged_in}
-				<div class="w-full">
-					<GrayButton
-						on:click={() => {
-							start_game = quiz.id;
-						}}
+				<GrayButton flex={true} href="/api/v1/eximport/{quiz.id}">
+					<svg
+						class="w-5 h-5 inline-block"
+						fill="none"
+						stroke="currentColor"
+						viewBox="0 0 24 24"
+						xmlns="http://www.w3.org/2000/svg"
 					>
-						{$t('words.start')}
-					</GrayButton>
-				</div>
-			{:else}
-				<div use:tippy={{ content: 'You need to be logged in to start a game' }}>
-					<div class="w-full">
-						<GrayButton disabled={true}>
-							{$t('words.start')}
-						</GrayButton>
-					</div>
-				</div>
-			{/if}
-			<div class="w-full">
-				<GrayButton href="/practice?quiz_id={quiz.id}">
-					{$t('words.practice')}
+						<path
+							stroke-linecap="round"
+							stroke-linejoin="round"
+							stroke-width="2"
+							d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"
+						/>
+					</svg>
+					{$t('words.download')}
 				</GrayButton>
-			</div>
-			<div class="w-full">
-				{#if logged_in}
-					<GrayButton flex={true} href="/api/v1/eximport/{quiz.id}">
+			{:else}
+				<div use:tippy={{ content: $t('view_page.login_to_download') }}>
+					<GrayButton disabled={true} flex={true}>
 						<svg
 							class="w-5 h-5 inline-block"
 							fill="none"
@@ -142,33 +165,13 @@
 						</svg>
 						{$t('words.download')}
 					</GrayButton>
-				{:else}
-					<div use:tippy={{ content: 'You need to be logged in to download a game' }}>
-						<GrayButton disabled={true} flex={true}>
-							<svg
-								class="w-5 h-5 inline-block"
-								fill="none"
-								stroke="currentColor"
-								viewBox="0 0 24 24"
-								xmlns="http://www.w3.org/2000/svg"
-							>
-								<path
-									stroke-linecap="round"
-									stroke-linejoin="round"
-									stroke-width="2"
-									d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"
-								/>
-							</svg>
-							{$t('words.download')}
-						</GrayButton>
-					</div>
-				{/if}
-			</div>
+				</div>
+			{/if}
 		</div>
-		<div class="flex justify-center">
+		<div class="flex justify-center mt-4">
 			<a
 				href="mailto:report@mawoka.eu?subject=Report quiz {quiz.id}"
-				class="text-sm underline"
+				class="text-sm underline text-gray-500"
 			>
 				{$t('words.report')}
 			</a>

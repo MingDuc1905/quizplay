@@ -5,8 +5,10 @@ import asyncio
 import hashlib
 import uuid
 
+import anthropic
 import bleach
 from fastapi import APIRouter, Depends, HTTPException, Request, UploadFile, File, Form
+from google.api_core.exceptions import GoogleAPIError
 from pydantic import BaseModel
 
 from classquiz.ai_generate import (
@@ -235,6 +237,12 @@ async def generate_quiz_from_document(
         raise HTTPException(status_code=500, detail=str(e))
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
+    except (anthropic.AnthropicError, GoogleAPIError) as e:
+        # The AI provider itself rejected the request - almost always
+        # something the user can act on (bad/expired key, no credits left,
+        # rate limited), so pass its own message through instead of hiding
+        # it behind a generic "AI generation failed".
+        raise HTTPException(status_code=502, detail=f"AI provider error: {e}")
     except Exception as e:
         print(f"AI generation failed: {e}")
         raise HTTPException(status_code=502, detail="AI generation failed")

@@ -1,6 +1,6 @@
 {
     "index_page": {
-        "slogan": "The open-source quiz-platform!",
+        "slogan": "Turn any document into a game - quiz, match-pairs, anagram, wordsearch and more.",
         "meta": {
             "description": "QuizPlay is a quiz app like Kahoot! for students, which is open source and free to use",
             "title": "Home"
@@ -19,11 +19,11 @@
         "students_site": "Student's site",
         "no_tracking": "No Tracking",
         "self_hostable": "Self-Hostable",
-        "german_server": "German Server",
+        "german_server": "AI-Generated Quizzes",
         "user_friendly": "User-Friendly",
         "completely_free": "Completely Cost Free",
         "quiz_results_downloadable": "Quiz-results can be downloaded",
-        "multilingual": "Multilingual",
+        "multilingual": "Six Game Types",
         "dark_mode": "Darkmode",
         "get_a_quiz": "1. Get a quiz",
         "create_a_quiz_from_scratch": "Create a quiz from scratch with the editor and include pictures and more",
@@ -37,18 +37,18 @@
         "list_winners": "List winners",
         "get_ranking_and_winners": "Get the ranking and see who won",
         "why_classquiz": "Why QuizPlay?",
-        "no_tracking_content": "Kahoot! tracks you and sends that info to third-parties, but QuizPlay doesn't.",
-        "self_hostable_content": "QuizPlay can easily be self-hosted, so the data is only in your control!",
-        "user_friendly_content": "QuizPlay aims to be simple, so it is can be used by everyone.",
-        "completely_free_content": "QuizPlay is completely cost free (for the user), without any paid plans or annoying redirects to the upgrade-page. Donations are highly appreciated.",
-        "quiz_results_downloadable_content": "Quiz-results can be easily exported into an Excel-spreadsheet. (Didn't know others couldn't do that)",
-        "multilingual_content": "QuizPlay is available in English, French, German, Italian, Norwegian Bokmål, Turkish, and partly Indonesian and Catalan.",
-        "dark_mode_content": "One of the most important features a website can have!",
-        "german_server_content": "QuizPlay's servers are located in Germany and hosted by netcup.",
+        "no_tracking_content": "QuizPlay does not track you or sell your data to third parties.",
+        "self_hostable_content": "QuizPlay can easily be self-hosted, so the data stays fully in your control.",
+        "user_friendly_content": "QuizPlay aims to be simple, so it can be used by everyone.",
+        "completely_free_content": "QuizPlay is completely free to use, with no paid plans or upgrade prompts.",
+        "quiz_results_downloadable_content": "Quiz results can be exported, and any quiz can be downloaded as a file and re-imported later.",
+        "multilingual_content": "Not just multiple-choice: match-pairs, anagram, wordsearch, fill-in-the-blank and short-answer are all built in.",
+        "dark_mode_content": "One of the most useful features a website can have.",
+        "german_server_content": "Hand over a document and QuizPlay writes the questions for you - no manual typing needed.",
         "download_quizzes": "Download Quizzes",
-        "download_quizzes_content": "Quizzes can be downloaded as one file and imported at any time. This also lets you move your quizzes to other QuizPlay instances.",
-        "community_driven": "Community-driven",
-        "community_driven_content": "QuizPlay depends on its community for funding, testing ideas, feature requests, translations and more! You can also be a part of the QuizPlay-community!"
+        "download_quizzes_content": "Quizzes can be downloaded as one file and imported again later, or on another account.",
+        "community_driven": "Self-Test Practice Mode",
+        "community_driven_content": "Prefer to study solo? Practice mode lets you play any of your quizzes at your own pace, no host or other players needed."
     },
     "overview_page": {
         "created_at": "Created at",
@@ -242,7 +242,12 @@
         "confirm_leave": "Leave this game? You can rejoin with the same PIN if it is still running.",
         "host_ended_game": "The host ended the game.",
         "end_game": "End game",
-        "confirm_end_game": "End the game for everyone? All players will be disconnected."
+        "confirm_end_game": "End the game for everyone? All players will be disconnected.",
+        "paused": "Paused",
+        "pause": "Pause",
+        "resume": "Resume",
+        "correct_range": "The correct range was {{min}}-{{max}}.",
+        "correct_answer_was": "The correct answer was:"
     },
     "editor_page": {
         "add_an_answer": "Add an answer",

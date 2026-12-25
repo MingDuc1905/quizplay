@@ -1,6 +1,6 @@
 {
     "index_page": {
-        "slogan": "Nền tảng trắc nghiệm mã nguồn mở!",
+        "slogan": "Biến bất kỳ tài liệu nào thành trò chơi - quiz, nối cặp, xáo chữ, tìm từ và hơn thế nữa.",
         "meta": {
             "description": "QuizPlay là ứng dụng trắc nghiệm giống Kahoot! dành cho học sinh, mã nguồn mở và miễn phí",
             "title": "Trang chủ"
@@ -19,11 +19,11 @@
         "students_site": "Trang học sinh",
         "no_tracking": "Không theo dõi",
         "self_hostable": "Tự lưu trữ được",
-        "german_server": "Máy chủ Đức",
+        "german_server": "Tạo quiz bằng AI",
         "user_friendly": "Thân thiện người dùng",
         "completely_free": "Hoàn toàn miễn phí",
         "quiz_results_downloadable": "Tải được kết quả trắc nghiệm",
-        "multilingual": "Đa ngôn ngữ",
+        "multilingual": "6 loại trò chơi",
         "dark_mode": "Chế độ tối",
         "get_a_quiz": "1. Lấy một bộ câu hỏi",
         "create_a_quiz_from_scratch": "Tạo bộ câu hỏi từ đầu với trình soạn thảo, có thể thêm hình ảnh và nhiều hơn nữa",
@@ -37,18 +37,18 @@
         "list_winners": "Danh sách người chiến thắng",
         "get_ranking_and_winners": "Xem bảng xếp hạng và người chiến thắng",
         "why_classquiz": "Vì sao chọn QuizPlay?",
-        "no_tracking_content": "Kahoot! theo dõi bạn và gửi thông tin đó cho bên thứ ba, nhưng QuizPlay thì không.",
-        "self_hostable_content": "QuizPlay dễ dàng tự lưu trữ, nên dữ liệu hoàn toàn nằm trong tầm kiểm soát của bạn!",
-        "user_friendly_content": "QuizPlay hướng tới sự đơn giản, để ai cũng có thể sử dụng được.",
-        "completely_free_content": "QuizPlay hoàn toàn miễn phí (với người dùng), không có gói trả phí hay chuyển hướng nâng cấp phiền toái. Rất hoan nghênh đóng góp ủng hộ.",
-        "quiz_results_downloadable_content": "Kết quả trắc nghiệm có thể dễ dàng xuất ra file Excel.",
-        "multilingual_content": "QuizPlay có sẵn bằng tiếng Anh, tiếng Việt và nhiều ngôn ngữ khác.",
-        "dark_mode_content": "Một trong những tính năng quan trọng nhất mà một trang web cần có!",
-        "german_server_content": "Máy chủ của QuizPlay đặt tại Đức, lưu trữ bởi netcup.",
+        "no_tracking_content": "QuizPlay không theo dõi bạn hay bán dữ liệu cho bên thứ ba.",
+        "self_hostable_content": "QuizPlay có thể tự host dễ dàng, dữ liệu hoàn toàn do bạn kiểm soát.",
+        "user_friendly_content": "QuizPlay hướng tới sự đơn giản, ai cũng có thể dùng được.",
+        "completely_free_content": "QuizPlay hoàn toàn miễn phí, không có gói trả phí hay quảng cáo nâng cấp.",
+        "quiz_results_downloadable_content": "Kết quả quiz có thể xuất ra, và mọi quiz đều có thể tải về thành file để nhập lại sau.",
+        "multilingual_content": "Không chỉ trắc nghiệm: nối cặp, xáo chữ, tìm từ, điền khuyết và tự luận đều có sẵn.",
+        "dark_mode_content": "Một trong những tính năng hữu ích nhất mà một website nên có.",
+        "german_server_content": "Đưa một tài liệu, QuizPlay sẽ tự viết câu hỏi giúp bạn - không cần gõ tay.",
         "download_quizzes": "Tải bộ câu hỏi",
-        "download_quizzes_content": "Bộ câu hỏi có thể tải về dưới dạng một file và nhập lại bất cứ lúc nào. Nhờ đó bạn có thể chuyển bộ câu hỏi sang các máy chủ QuizPlay khác.",
-        "community_driven": "Do cộng đồng xây dựng",
-        "community_driven_content": "QuizPlay dựa vào cộng đồng để duy trì, thử nghiệm ý tưởng, đề xuất tính năng, dịch thuật và nhiều hơn nữa! Bạn cũng có thể là một phần của cộng đồng QuizPlay!"
+        "download_quizzes_content": "Quiz có thể tải về thành 1 file và nhập lại sau, hoặc trên tài khoản khác.",
+        "community_driven": "Chế độ tự luyện tập",
+        "community_driven_content": "Thích tự học một mình? Chế độ Luyện tập cho phép bạn chơi bất kỳ quiz nào theo tốc độ riêng, không cần host hay người chơi khác."
     },
     "overview_page": {
         "created_at": "Tạo lúc",
@@ -242,7 +242,12 @@
         "confirm_leave": "Rời khỏi trò chơi này? Bạn có thể vào lại bằng PIN nếu trò chơi vẫn đang diễn ra.",
         "host_ended_game": "Người chủ trì đã kết thúc trò chơi.",
         "end_game": "Kết thúc",
-        "confirm_end_game": "Kết thúc trò chơi cho tất cả mọi người? Mọi người chơi sẽ bị ngắt kết nối."
+        "confirm_end_game": "Kết thúc trò chơi cho tất cả mọi người? Mọi người chơi sẽ bị ngắt kết nối.",
+        "paused": "Đã tạm dừng",
+        "pause": "Tạm dừng",
+        "resume": "Tiếp tục",
+        "correct_range": "Khoảng đúng là {{min}}-{{max}}.",
+        "correct_answer_was": "Đáp án đúng là:"
     },
     "editor_page": {
         "add_an_answer": "Thêm đáp án",

@@ -57,6 +57,12 @@
 			game_id: game_token,
 			question_number: shown_question_now
 		});
+		// Letting the timer run out naturally (instead of stopping it early)
+		// used to never reveal the correct answer at all - "Show results"
+		// only ever sent players their own score. Broadcasting the solution
+		// here too means every path through a question ends the same way:
+		// players see what was actually correct, not just a number.
+		socket.emit('show_solutions', {});
 	};
 	const show_solutions = () => {
 		socket.emit('show_solutions', {});
@@ -107,12 +113,24 @@
 				clearInterval(timer_interval);
 				// socket.emit('show_solutions', {});
 				return;
+			} else if (game_paused) {
+				return;
 			} else {
 				seconds--;
 			}
 
 			timer_res = seconds.toString();
 		}, 1000);
+	};
+	let game_paused = false;
+	socket.on('game_paused', () => {
+		game_paused = true;
+	});
+	socket.on('game_resumed', () => {
+		game_paused = false;
+	});
+	const toggle_pause = () => {
+		socket.emit(game_paused ? 'resume_game' : 'pause_game', {});
 	};
 	let circular_progress = 0;
 	$: {
@@ -135,6 +153,11 @@
 		<p class="mr-auto ml-0 col-start-1 col-end-1 flex items-center gap-3">
 			{selected_question === -1 ? '0' : selected_question + 1}
 			/{quiz_data.questions.length}
+			{#if selected_question !== -1 && timer_res !== '0'}
+				<button on:click={toggle_pause} class="admin-button bg-amber-700 hover:bg-amber-600"
+					>{game_paused ? $t('play_page.resume') : $t('play_page.pause')}
+				</button>
+			{/if}
 			<button on:click={end_game} class="admin-button bg-red-700 hover:bg-red-600"
 				>{$t('play_page.end_game')}
 			</button>

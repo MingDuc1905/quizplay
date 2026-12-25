@@ -3,6 +3,7 @@
 	import { socket } from '$lib/socket';
 	import JoinGame from '$lib/play/join.svelte';
 	import type { Answer, Question as QuestionType } from '$lib/quiz_types';
+	import { QuizQuestionType } from '$lib/quiz_types';
 	import ShowTitle from '$lib/play/title.svelte';
 	import Question from '$lib/play/question.svelte';
 	// import ShowResults from '$lib/play/show_results.svelte';
@@ -196,6 +197,45 @@
 				<div>
 					<h2 class="text-center text-3xl mb-8">{$t('words.result', { count: 2 })}</h2>
 				</div>
+				{#if solution !== undefined}
+					<div class="flex flex-col items-center gap-2 mb-6 px-6 text-center">
+						{#if solution.type === QuizQuestionType.ABCD}
+							<div class="grid grid-cols-2 gap-2 w-full max-w-md">
+								{#each solution.answers as answer}
+									<p
+										class="rounded-lg p-2"
+										class:bg-green-600={answer.right}
+										class:bg-red-500={!answer.right}
+									>
+										{answer.answer}
+									</p>
+								{/each}
+							</div>
+						{:else if solution.type === QuizQuestionType.RANGE}
+							<p>
+								{$t('play_page.correct_range', {
+									min: solution.answers.min_correct,
+									max: solution.answers.max_correct
+								})}
+							</p>
+						{:else if solution.type !== QuizQuestionType.VOTING && solution.type !== QuizQuestionType.SLIDE}
+							<p class="text-gray-500 text-sm">{$t('play_page.correct_answer_was')}</p>
+							<p class="font-semibold">
+								{#if solution.type === QuizQuestionType.TEXT || solution.type === QuizQuestionType.ANAGRAM}
+									{solution.answers[0].answer}
+								{:else if solution.type === QuizQuestionType.MATCH_PAIRS}
+									{solution.answers.map((a) => `${a.left} → ${a.right}`).join(', ')}
+								{:else if solution.type === QuizQuestionType.WORDSEARCH}
+									{solution.answers.map((a) => a.word).join(', ')}
+								{:else if solution.type === QuizQuestionType.FILL_BLANK}
+									{solution.answers.map((a) => a.answer).join(', ')}
+								{:else if solution.type === QuizQuestionType.ORDER}
+									{solution.answers.map((a) => a.answer).join(' → ')}
+								{/if}
+							</p>
+						{/if}
+					</div>
+				{/if}
 				{#key unique}
 					<KahootResults
 						bind:username

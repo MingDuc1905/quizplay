@@ -38,6 +38,7 @@
 
 	let timer_res = question.time;
 	let selected_answer: string;
+	let game_paused = false;
 
 	// Stop the timer if the question is answered
 	const timer = (time: string) => {
@@ -45,6 +46,8 @@
 		let timer_interval = setInterval(() => {
 			if (timer_res === '0') {
 				clearInterval(timer_interval);
+				return;
+			} else if (game_paused) {
 				return;
 			} else {
 				seconds--;
@@ -55,6 +58,12 @@
 	};
 	socket.on('everyone_answered', (_) => {
 		timer_res = '0';
+	});
+	socket.on('game_paused', () => {
+		game_paused = true;
+	});
+	socket.on('game_resumed', () => {
+		game_paused = false;
 	});
 
 	timer(question.time);
@@ -326,6 +335,13 @@
 </script>
 
 <div class="h-screen w-screen">
+	{#if game_paused}
+		<div class="fixed inset-0 z-40 flex items-center justify-center bg-black bg-opacity-60">
+			<p class="text-white text-3xl font-bold px-6 py-3 rounded-lg bg-black bg-opacity-40">
+				{$t('play_page.paused')}
+			</p>
+		</div>
+	{/if}
 	{#if game_mode === 'normal'}
 		<div
 			class="flex flex-col justify-start w-screen"

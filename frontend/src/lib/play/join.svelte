@@ -90,7 +90,7 @@
 		}
 	};
 
-	$: if (game_pin.length > 5) {
+	$: if (browser && game_pin.length > 5) {
 		console.log('Setting game pin');
 		set_game_pin();
 	}

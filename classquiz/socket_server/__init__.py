@@ -268,10 +268,18 @@ class RangeQuizAnswerWithoutSolution(BaseModel):
 
 
 class MatchPairAnswerWithoutSolution(BaseModel):
-    """Left/right items shuffled and sent to the client, without revealing which pair goes together."""
+    """Left/right items shuffled and sent to the client, without revealing which pair goes together.
 
-    left: str | None = None
-    right: str | None = None
+    Both fields are always set by set_question_number before this model is
+    used - keep them required (not Optional[...] = None): a model where
+    every field has a default matches *any* dict pydantic's Union tries it
+    against, so it was silently swallowing other answer shapes (e.g.
+    ANAGRAM's {"scrambled": ...}) earlier in the ReturnQuestion.answers
+    Union, dropping their real fields and crashing the player's client.
+    """
+
+    left: str
+    right: str
 
 
 class AnagramAnswerWithoutSolution(BaseModel):
@@ -525,6 +533,25 @@ async def get_export_token(sid: str):
     token = os.urandom(32).hex()
     await redis.set(f"export_token:{token}", json.dumps(results), ex=7200)
     await sio.emit("export_token", token, room=sid)
+
+
+@sio.event
+async def pause_game(sid: str, _data: dict):
+    """Freeze the question timer for every client (host included) - each
+    client's own countdown just stops ticking on this event and resumes on
+    game_resumed, so there is no server-side clock to track here."""
+    session: dict = await sio.get_session(sid)
+    if session is None or not session.get("admin"):
+        return
+    await sio.emit("game_paused", {}, room=session["game_pin"])
+
+
+@sio.event
+async def resume_game(sid: str, _data: dict):
+    session: dict = await sio.get_session(sid)
+    if session is None or not session.get("admin"):
+        return
+    await sio.emit("game_resumed", {}, room=session["game_pin"])
 
 
 @sio.event

@@ -83,6 +83,12 @@ async def get_ai_settings(user: User = Depends(get_current_user)):
 async def update_ai_settings(data: UpdateAiSettings, user: User = Depends(get_current_user)):
     if data.provider not in AI_PROVIDERS:
         raise HTTPException(status_code=400, detail=f"provider must be one of {AI_PROVIDERS}")
+    # The stored key is one field shared across providers, so it only ever
+    # matches whichever provider it was saved alongside. Switching provider
+    # without pasting a new key for it would otherwise silently keep
+    # reporting has_api_key=true while sending the old provider's key.
+    if data.provider != user.ai_provider and data.api_key is None:
+        user.ai_api_key = None
     user.ai_provider = data.provider
     user.ai_model = data.model or None
     if data.api_key == "":

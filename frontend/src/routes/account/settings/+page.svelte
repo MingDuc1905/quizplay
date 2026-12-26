@@ -174,6 +174,12 @@
 	let ai_model = '';
 	let ai_api_key = '';
 	let has_api_key = false;
+	// The stored key is one field shared by whichever provider it was last
+	// saved for (see UpdateAiSettings on the backend) - so "already set"
+	// only holds while the dropdown still matches that provider. Switch the
+	// dropdown and the old key no longer applies; it must be re-entered.
+	let saved_provider = 'gemini';
+	$: already_set_for_current_provider = has_api_key && ai_provider === saved_provider;
 	let uses_shared_ai_key = false;
 	let ai_settings_loaded = false;
 	let ai_settings_saved = false;
@@ -183,6 +189,7 @@
 		if (res.status === 200) {
 			const data = await res.json();
 			ai_provider = data.provider;
+			saved_provider = data.provider;
 			ai_model = data.model ?? '';
 			has_api_key = data.has_api_key;
 			uses_shared_ai_key = data.uses_shared_ai_key;
@@ -203,6 +210,7 @@
 		if (res.status === 200) {
 			const data = await res.json();
 			has_api_key = data.has_api_key;
+			saved_provider = data.provider;
 			ai_api_key = '';
 			ai_settings_saved = true;
 		} else {
@@ -307,6 +315,9 @@
 									<select
 										id="ai_provider"
 										bind:value={ai_provider}
+										on:change={() => {
+											if (ai_provider !== saved_provider) ai_model = '';
+										}}
 										class="w-full p-2 rounded-lg border border-gray-400 bg-transparent dark:bg-gray-800"
 									>
 										<option value="gemini">Gemini</option>
@@ -330,17 +341,27 @@
 								<div>
 									<label class="block mb-1 text-sm" for="ai_api_key">
 										Your {provider_display_name(ai_provider)} API key
-										{#if has_api_key}<span class="text-green-600">(already set)</span>{/if}
+										{#if already_set_for_current_provider}<span class="text-green-600"
+												>(already set)</span
+											>{/if}
 									</label>
 									<input
 										id="ai_api_key"
 										type="password"
 										bind:value={ai_api_key}
-										placeholder={has_api_key
+										placeholder={already_set_for_current_provider
 											? 'Leave blank to keep the saved key'
 											: 'Paste your API key'}
 										class="w-full p-2 rounded-lg border border-gray-400 bg-transparent"
 									/>
+									{#if has_api_key && !already_set_for_current_provider}
+										<p class="text-sm text-amber-600 mt-1">
+											The saved key is for {provider_display_name(saved_provider)}, not{' '}
+											{provider_display_name(ai_provider)} - paste a {provider_display_name(
+												ai_provider
+											)} key before saving.
+										</p>
+									{/if}
 								</div>
 								<div class="sm:w-60">
 									<BrownButton type="button" on:click={save_ai_settings}>Save AI settings</BrownButton>

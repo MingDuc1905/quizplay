@@ -20,18 +20,14 @@
 	let file_input: FileList;
 	let drive_links: string[] = [''];
 	let is_loading = false;
-	let show_ai_settings = false;
 
-	// AI provider/model + the user's own key, if they need one (not needed
-	// when uses_shared_ai_key - an admin opted this account into using the
-	// server's own key instead).
+	// AI provider/model the account is set up with (managed on the Account
+	// Settings page now, not here - this page only needs to know whether a
+	// key is ready so it can send the right provider/model with the request).
 	let ai_provider = 'gemini';
-	const provider_display_name = (p: string) => (p === 'claude' ? 'Claude' : 'Gemini');
 	let ai_model = '';
-	let ai_api_key = '';
 	let has_api_key = false;
 	let uses_shared_ai_key = false;
-	let settings_saved = false;
 
 	onMount(async () => {
 		const res = await fetch('/api/v1/generate/ai-settings');
@@ -41,35 +37,10 @@
 			ai_model = data.model ?? '';
 			has_api_key = data.has_api_key;
 			uses_shared_ai_key = data.uses_shared_ai_key;
-			show_ai_settings = !uses_shared_ai_key && !has_api_key;
 		}
 	});
 
 	const needs_own_key = () => !uses_shared_ai_key && !has_api_key;
-
-	const save_ai_settings = async () => {
-		const res = await fetch('/api/v1/generate/ai-settings', {
-			method: 'PUT',
-			headers: { 'Content-Type': 'application/json' },
-			body: JSON.stringify({
-				provider: ai_provider,
-				model: ai_model || null,
-				api_key: ai_api_key || null
-			})
-		});
-		if (res.status === 200) {
-			const data = await res.json();
-			has_api_key = data.has_api_key;
-			ai_api_key = '';
-			settings_saved = true;
-		} else {
-			alertModal.set({
-				open: true,
-				title: $t('generate_page.save_failed_title'),
-				body: $t('generate_page.save_failed_body')
-			});
-		}
-	};
 
 	$: question_type_options = [
 		{ value: 'MIX', label: $t('question_type.mix') },
@@ -104,7 +75,6 @@
 			return;
 		}
 		if (needs_own_key()) {
-			show_ai_settings = true;
 			alertModal.set({
 				open: true,
 				title: $t('generate_page.needs_key_title'),
@@ -315,91 +285,20 @@
 					</div>
 				</div>
 
-				<!-- AI provider settings - tucked away, most accounts never need to open this -->
-				<div class="bg-white dark:bg-gray-700 rounded-xl shadow-lg overflow-hidden">
-					<button
-						type="button"
-						class="w-full flex items-center justify-between p-4 sm:px-8 text-left"
-						on:click={() => (show_ai_settings = !show_ai_settings)}
-					>
-						<span class="font-medium text-sm">
-							{$t('generate_page.ai_provider_label')}
-							<span class="text-gray-500 font-normal">
-								- {uses_shared_ai_key
-									? $t('generate_page.ai_using_shared_key')
-									: has_api_key
-										? $t('generate_page.ai_using_own_key', { provider: provider_display_name(ai_provider) })
-										: $t('generate_page.ai_no_key_set')}
-							</span>
-						</span>
-						<span class="text-gray-500 text-sm"
-							>{show_ai_settings ? $t('generate_page.hide') : $t('generate_page.change')}</span
-						>
-					</button>
-					{#if show_ai_settings}
-						<div
-							class="px-4 sm:px-8 pb-6 flex flex-col gap-3 border-t border-gray-200 dark:border-gray-600 pt-4"
-						>
-							<div>
-								<label class="block mb-1 text-sm" for="ai_provider"
-									>{$t('generate_page.provider_label')}</label
-								>
-								<select
-									id="ai_provider"
-									bind:value={ai_provider}
-									class="w-full p-2 rounded-lg border border-gray-400 bg-transparent dark:bg-gray-800"
-								>
-									<option value="gemini">Gemini</option>
-									<option value="claude">Claude</option>
-								</select>
-							</div>
-							<div>
-								<label class="block mb-1 text-sm" for="ai_model"
-									>{$t('generate_page.model_label')}
-									<span class="text-gray-500">({$t('generate_page.model_hint')})</span></label
-								>
-								<input
-									id="ai_model"
-									type="text"
-									bind:value={ai_model}
-									placeholder={ai_provider === 'claude'
-										? 'claude-haiku-5-5 or claude-sonnet-5-6'
-										: 'e.g. gemini-3.5-flash'}
-									class="w-full p-2 rounded-lg border border-gray-400 bg-transparent"
-								/>
-							</div>
-							{#if uses_shared_ai_key}
-								<p class="text-sm text-gray-500">{$t('generate_page.shared_key_note')}</p>
-							{:else}
-								<div>
-									<label class="block mb-1 text-sm" for="ai_api_key">
-										{$t('generate_page.api_key_label', { provider: provider_display_name(ai_provider) })}
-										{#if has_api_key}<span class="text-green-600"
-												>({$t('generate_page.already_set')})</span
-											>{/if}
-									</label>
-									<input
-										id="ai_api_key"
-										type="password"
-										bind:value={ai_api_key}
-										placeholder={has_api_key
-											? $t('generate_page.api_key_placeholder_set')
-											: $t('generate_page.api_key_placeholder_unset')}
-										class="w-full p-2 rounded-lg border border-gray-400 bg-transparent"
-									/>
-								</div>
-								<div class="sm:w-60">
-									<BrownButton type="button" on:click={save_ai_settings}
-										>{$t('generate_page.save_ai_settings')}</BrownButton
-									>
-								</div>
-								{#if settings_saved}<p class="text-sm text-green-600">
-										{$t('generate_page.saved')}
-									</p>{/if}
-							{/if}
-						</div>
-					{/if}
-				</div>
+				<!-- AI provider/key is managed on Account Settings now - only a quiet
+				     status line + link here, so this page never re-asks for the key. -->
+				<p class="text-sm text-gray-500 text-center">
+					{$t('generate_page.ai_provider_label')}:
+					{uses_shared_ai_key
+						? $t('generate_page.ai_using_shared_key')
+						: has_api_key
+							? $t('generate_page.ai_using_own_key', { provider: ai_provider === 'claude' ? 'Claude' : 'Gemini' })
+							: $t('generate_page.ai_no_key_set')}
+					·
+					<a href="/account/settings" class="text-[#4e6e58] hover:underline">
+						{$t('generate_page.manage_in_settings')}
+					</a>
+				</p>
 
 				<div class="sm:w-72 sm:mx-auto w-full">
 					<BrownButton

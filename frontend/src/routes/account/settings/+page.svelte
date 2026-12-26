@@ -164,6 +164,51 @@
 			window.location.reload();
 		}
 	};
+
+	// AI provider/model + the user's own key for "Generate from document"
+	// (not needed when uses_shared_ai_key - an admin opted this account into
+	// using the server's own key instead). Saved once here; the generate
+	// page only reads has_api_key, it never asks for the key again.
+	let ai_provider = 'gemini';
+	const provider_display_name = (p: string) => (p === 'claude' ? 'Claude' : 'Gemini');
+	let ai_model = '';
+	let ai_api_key = '';
+	let has_api_key = false;
+	let uses_shared_ai_key = false;
+	let ai_settings_loaded = false;
+	let ai_settings_saved = false;
+
+	onMount(async () => {
+		const res = await fetch('/api/v1/generate/ai-settings');
+		if (res.status === 200) {
+			const data = await res.json();
+			ai_provider = data.provider;
+			ai_model = data.model ?? '';
+			has_api_key = data.has_api_key;
+			uses_shared_ai_key = data.uses_shared_ai_key;
+		}
+		ai_settings_loaded = true;
+	});
+
+	const save_ai_settings = async () => {
+		const res = await fetch('/api/v1/generate/ai-settings', {
+			method: 'PUT',
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify({
+				provider: ai_provider,
+				model: ai_model || null,
+				api_key: ai_api_key || null
+			})
+		});
+		if (res.status === 200) {
+			const data = await res.json();
+			has_api_key = data.has_api_key;
+			ai_api_key = '';
+			ai_settings_saved = true;
+		} else {
+			alert('Could not save - check your API key and try again.');
+		}
+	};
 </script>
 
 <svelte:head>
@@ -248,6 +293,63 @@
 						{/each}
 					{/await}
 				</div>
+				{#if ai_settings_loaded}
+					<div class="mt-6 max-w-md">
+						<h2 class="text-xl font-semibold mb-2">AI for "Generate from document"</h2>
+						{#if uses_shared_ai_key}
+							<p class="text-sm text-gray-500">
+								Your account uses the shared server key for this provider - no key needed.
+							</p>
+						{:else}
+							<div class="flex flex-col gap-3">
+								<div>
+									<label class="block mb-1 text-sm" for="ai_provider">Provider</label>
+									<select
+										id="ai_provider"
+										bind:value={ai_provider}
+										class="w-full p-2 rounded-lg border border-gray-400 bg-transparent dark:bg-gray-800"
+									>
+										<option value="gemini">Gemini</option>
+										<option value="claude">Claude</option>
+									</select>
+								</div>
+								<div>
+									<label class="block mb-1 text-sm" for="ai_model">
+										Model <span class="text-gray-500">(leave blank for the default)</span>
+									</label>
+									<input
+										id="ai_model"
+										type="text"
+										bind:value={ai_model}
+										placeholder={ai_provider === 'claude'
+											? 'claude-haiku-5-5 or claude-sonnet-5-6'
+											: 'e.g. gemini-3.5-flash'}
+										class="w-full p-2 rounded-lg border border-gray-400 bg-transparent"
+									/>
+								</div>
+								<div>
+									<label class="block mb-1 text-sm" for="ai_api_key">
+										Your {provider_display_name(ai_provider)} API key
+										{#if has_api_key}<span class="text-green-600">(already set)</span>{/if}
+									</label>
+									<input
+										id="ai_api_key"
+										type="password"
+										bind:value={ai_api_key}
+										placeholder={has_api_key
+											? 'Leave blank to keep the saved key'
+											: 'Paste your API key'}
+										class="w-full p-2 rounded-lg border border-gray-400 bg-transparent"
+									/>
+								</div>
+								<div class="sm:w-60">
+									<BrownButton type="button" on:click={save_ai_settings}>Save AI settings</BrownButton>
+								</div>
+								{#if ai_settings_saved}<p class="text-sm text-green-600">Saved.</p>{/if}
+							</div>
+						{/if}
+					</div>
+				{/if}
 			</div>
 		</div>
 	</div>

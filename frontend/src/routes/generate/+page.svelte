@@ -179,18 +179,40 @@
 			if (res.status === 200) {
 				const data = await res.json();
 				window.location.href = `/edit?quiz_id=${data.quiz_id}`;
+			} else if (res.status === 401) {
+				// The session expired mid-visit - the generic failure modal would
+				// just look like a broken site; send them to log back in instead.
+				window.location.href = '/account/login?returnTo=/generate';
+			} else if (res.status === 429) {
+				alertModal.set({
+					open: true,
+					title: $t('generate_page.rate_limited_title'),
+					body: $t('generate_page.rate_limited_body'),
+					isError: false
+				});
 			} else {
-				let detail = $t('generate_page.generation_failed_body');
+				// `data.error` covers the rate limiter's own shape ({"error": "..."})
+				// as a fallback in case this ever reaches here through a path that
+				// skips the 429 branch above; `data.detail` is every other route's
+				// shape (FastAPI's HTTPException).
+				let raw_detail = '';
 				try {
 					const data = await res.json();
-					detail = data.detail ?? detail;
+					raw_detail = data.detail ?? data.error ?? '';
 				} catch {
 					// The proxy or the AI provider dropped the connection before
 					// sending a JSON body - most often the request just ran too
 					// long (a big document, or many questions).
-					detail = $t('generate_page.generation_timed_out_body');
 				}
-				alertModal.set({ open: true, title: $t('generate_page.generation_failed_title'), body: detail });
+				alertModal.set({
+					open: true,
+					title: $t('generate_page.generation_failed_title'),
+					body: raw_detail
+						? $t('generate_page.generation_failed_body')
+						: $t('generate_page.generation_timed_out_body'),
+					detail: raw_detail,
+					isError: true
+				});
 			}
 		} catch {
 			// fetch() itself threw - the connection dropped before any response
@@ -198,7 +220,8 @@
 			alertModal.set({
 				open: true,
 				title: $t('generate_page.generation_failed_title'),
-				body: $t('generate_page.generation_timed_out_body')
+				body: $t('generate_page.generation_timed_out_body'),
+				isError: true
 			});
 		}
 		is_loading = false;

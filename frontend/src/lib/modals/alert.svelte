@@ -2,11 +2,25 @@
 By Flowbite, but changed: https://flowbite.com/docs/components/modal/#default-modal
 -->
 <script lang="ts">
+	import { getLocalization } from '$lib/i18n';
+
 	export let title: string;
 	export let body: string;
 	export let open: boolean;
-	console.log(open, title, body);
-	open = true;
+	export let detail: string = '';
+	export let isError: boolean = true;
+
+	const { t } = getLocalization();
+
+	let show_detail = false;
+	let cat_failed = false;
+	// Reset per message, not per mount - the store object is reused for every
+	// alert shown, so a stale "show detail"/broken-cat state from the last
+	// one must not leak into the next.
+	$: if (open) {
+		show_detail = false;
+		cat_failed = false;
+	}
 </script>
 
 <!--
@@ -50,10 +64,35 @@ By Flowbite, but changed: https://flowbite.com/docs/components/modal/#default-mo
 					</button>
 				</div>
 				<!-- Modal body -->
-				<div class="p-6 space-y-6">
+				<div class="p-6 space-y-4">
+					{#if isError && !cat_failed}
+						<div class="flex justify-center">
+							<img
+								class="rounded-lg max-h-40"
+								src="https://http.cat/500"
+								alt=""
+								on:error={() => (cat_failed = true)}
+							/>
+						</div>
+					{/if}
 					<p class="text-base leading-relaxed text-gray-500 dark:text-gray-400">
 						{body}
 					</p>
+					{#if detail}
+						<div>
+							<button
+								type="button"
+								class="text-sm text-gray-400 hover:underline"
+								on:click={() => (show_detail = !show_detail)}
+							>
+								{show_detail ? $t('words.hide_details') : $t('words.show_details')}
+							</button>
+							{#if show_detail}
+								<pre
+									class="mt-2 whitespace-pre-wrap break-words text-xs text-gray-400 bg-gray-100 dark:bg-gray-800 rounded p-3">{detail}</pre>
+							{/if}
+						</div>
+					{/if}
 				</div>
 				<!-- Modal footer -->
 				<div
@@ -67,7 +106,7 @@ By Flowbite, but changed: https://flowbite.com/docs/components/modal/#default-mo
 						}}
 						class="text-white bg-blue-700 hover:bg-blue-800 focus:ring-4 focus:outline-none focus:ring-blue-300 font-medium rounded-lg text-sm px-5 py-2.5 text-center dark:bg-blue-600 dark:hover:bg-blue-700 dark:focus:ring-blue-800"
 					>
-						Close
+						{$t('words.close')}
 					</button>
 				</div>
 			</div>

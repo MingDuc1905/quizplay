@@ -10,7 +10,19 @@ export const navbarVisible = writable(true);
 export const signedIn = writable(false);
 export const pathname = writable('/');
 
-export const alertModal = writable({ open: false, title: '', body: '' });
+// `detail` is optional raw/technical text (a provider's own error message, a
+// stack-trace-ish string) - shown collapsed behind a toggle instead of
+// dumped straight into `body`, which stays a plain, friendly sentence.
+// `isError` switches the modal's icon/tone; omit or set false for a plain
+// info/success message. Both optional so every existing `.set({ open,
+// title, body })` call site keeps compiling unchanged.
+export const alertModal = writable<{
+	open: boolean;
+	title: string;
+	body: string;
+	detail?: string;
+	isError?: boolean;
+}>({ open: false, title: '', body: '' });
 
 import { goto } from '$app/navigation';
 import { page } from '$app/stores';

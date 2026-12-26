@@ -136,6 +136,8 @@
         "register": "Đăng ký",
         "docs": "Tài liệu",
         "close": "Đóng",
+        "show_details": "Xem chi tiết kỹ thuật",
+        "hide_details": "Ẩn chi tiết kỹ thuật",
         "save": "Lưu",
         "description": "Mô tả",
         "image": "Hình ảnh",
@@ -385,7 +387,9 @@
         "save_failed_body": "Kiểm tra lại API key rồi thử lại.",
         "generation_failed_title": "Tạo quiz thất bại",
         "generation_failed_body": "Đã có lỗi xảy ra khi tạo quiz.",
-        "generation_timed_out_body": "Việc này mất quá lâu và bị timeout. Hãy thử lại, hoặc giảm số câu hỏi / dùng tài liệu ngắn hơn."
+        "generation_timed_out_body": "Việc này mất quá lâu và bị timeout. Hãy thử lại, hoặc giảm số câu hỏi / dùng tài liệu ngắn hơn.",
+        "rate_limited_title": "Chậm lại chút nhé",
+        "rate_limited_body": "Bạn vừa tạo khá nhiều quiz rồi - đợi một lát rồi thử lại."
     },
     "question_type": {
         "mix": "Trộn tất cả các loại",

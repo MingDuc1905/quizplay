@@ -67,6 +67,8 @@
 			bind:title={$alertModal.title}
 			bind:body={$alertModal.body}
 			bind:open={$alertModal.open}
+			bind:detail={$alertModal.detail}
+			bind:isError={$alertModal.isError}
 		/>
 	</div>
 {/if}

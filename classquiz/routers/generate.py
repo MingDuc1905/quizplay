@@ -139,7 +139,13 @@ def _resolve_ai_credentials(user: User, provider_override: str | None, model_ove
 
 
 @router.post("/from-document")
-@limiter.limit("5/hour")
+# Was 5/hour - too tight in practice: a failed attempt (bad file, a
+# provider timeout, anything that isn't the user's fault) still counts
+# against it the same as a real success, so a few rough edges in a row
+# could lock someone out for the rest of the hour. 15 keeps the same
+# spirit (guards against hammering a real AI key, or everyone's shared
+# free quota) with real headroom for that.
+@limiter.limit("15/hour")
 async def generate_quiz_from_document(
     request: Request,
     files: list[UploadFile] = File(default=[]),
@@ -221,7 +227,14 @@ async def generate_quiz_from_document(
 
     text = "\n\n".join(text_parts)
     if len(text.strip()) < 50:
-        raise HTTPException(status_code=400, detail="Could not extract enough text from the file(s)")
+        raise HTTPException(
+            status_code=400,
+            detail=(
+                "Could not find enough real text in the file(s). This usually means the document "
+                "is a scanned copy (pages saved as pictures) rather than a file with selectable "
+                "text - that isn't supported yet."
+            ),
+        )
 
     # Regenerating from the exact same document(s) a second time used to
     # just hand the AI the same material again, with no memory of what it

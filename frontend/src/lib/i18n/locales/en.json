@@ -136,6 +136,8 @@
         "register": "Register",
         "docs": "Docs",
         "close": "Close",
+        "show_details": "Show technical details",
+        "hide_details": "Hide technical details",
         "save": "Save",
         "description": "Description",
         "image": "Image",
@@ -385,7 +387,9 @@
         "save_failed_body": "Check your API key and try again.",
         "generation_failed_title": "Generation failed",
         "generation_failed_body": "Something went wrong while generating the quiz.",
-        "generation_timed_out_body": "This took too long and timed out. Try again, or use fewer questions / a shorter document."
+        "generation_timed_out_body": "This took too long and timed out. Try again, or use fewer questions / a shorter document.",
+        "rate_limited_title": "Slow down a bit",
+        "rate_limited_body": "You've generated quite a few quizzes recently - wait a bit before trying again."
     },
     "question_type": {
         "mix": "Mix of all types",

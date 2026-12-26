@@ -21,6 +21,12 @@ class LocalStorage:
             return None
 
     async def write_file(self, file_name: str, data: bytes) -> None:
+        # aiofiles.open doesn't create missing parent directories, and
+        # nothing else in this app's deploy ever created base_path (it's
+        # just an env var, STORAGE_PATH) - every write silently failed with
+        # a FileNotFoundError on a fresh deploy, swallowed wherever the
+        # caller wraps storage.upload() in a bare try/except.
+        await aiofiles.os.makedirs(self.base_path, exist_ok=True)
         async with aiofiles.open(file=os.path.join(self.base_path, file_name), mode="wb") as f:
             await f.write(data)
 

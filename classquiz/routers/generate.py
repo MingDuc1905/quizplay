@@ -287,8 +287,12 @@ async def generate_quiz_from_document(
         if image_bytes:
             try:
                 q["image"] = await _save_image(quiz_id, image_bytes)
-            except Exception:
-                pass
+            except Exception as e:
+                # One bad image shouldn't fail the whole quiz - but this used
+                # to be silent, which hid a real bug (storage_data was never
+                # created on a fresh deploy, so every save failed the same
+                # way every time - see LocalStorage.write_file).
+                print(f"Could not save a generated quiz image: {e}")
         try:
             questions.append(QuizQuestion(**q))
         except Exception:

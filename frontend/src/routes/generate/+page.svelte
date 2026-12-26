@@ -17,11 +17,14 @@
 	let difficulty = 'university';
 	let question_count = 10;
 	let question_type = 'MIX';
-	// Files/links share one cap with the backend (classquiz/routers/generate.py's
-	// MAX_FILES) - kept as a constant here so the UI, not just a late 400 from
-	// the server, tells you when you've hit it.
+	// Files/links share these caps with the backend (classquiz/routers/
+	// generate.py's MAX_FILES/MAX_UPLOAD_BYTES/MAX_TOTAL_UPLOAD_BYTES) - kept
+	// as constants here so the UI, not just a late 400 from the server,
+	// tells you when you've hit one.
 	const MAX_SOURCES = 5;
 	const MAX_QUESTIONS = 100;
+	const MAX_FILE_BYTES = 30_000_000;
+	const MAX_TOTAL_BYTES = 90_000_000;
 	let selected_files: File[] = [];
 	let drive_links: string[] = [''];
 	let is_loading = false;
@@ -30,7 +33,34 @@
 	const add_files = (incoming: FileList | File[]) => {
 		const room = MAX_SOURCES - source_count;
 		if (room <= 0) return;
-		selected_files = [...selected_files, ...Array.from(incoming).slice(0, room)];
+		const too_big = Array.from(incoming).filter((f) => f.size > MAX_FILE_BYTES);
+		if (too_big.length > 0) {
+			alertModal.set({
+				open: true,
+				title: $t('generate_page.missing_info_title'),
+				body: $t('generate_page.file_too_large_body', {
+					names: too_big.map((f) => f.name).join(', '),
+					max: 30
+				})
+			});
+		}
+		const fitting = Array.from(incoming).filter((f) => f.size <= MAX_FILE_BYTES);
+		let running_total = selected_files.reduce((sum, f) => sum + f.size, 0);
+		const accepted: File[] = [];
+		for (const f of fitting) {
+			if (accepted.length >= room) break;
+			if (running_total + f.size > MAX_TOTAL_BYTES) {
+				alertModal.set({
+					open: true,
+					title: $t('generate_page.missing_info_title'),
+					body: $t('generate_page.total_too_large_body', { max: 90 })
+				});
+				break;
+			}
+			accepted.push(f);
+			running_total += f.size;
+		}
+		selected_files = [...selected_files, ...accepted];
 	};
 
 	const remove_file = (index: number) => {

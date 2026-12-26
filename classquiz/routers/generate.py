@@ -39,14 +39,16 @@ router = APIRouter()
 
 ALLOWED_EXTENSIONS = (".pdf", ".docx", ".pptx", ".xlsx")
 # Bounded by the backend's Render free-tier RAM (one worker, ~512MB, shared
-# with everything else the process is doing). parsing a pdf/docx/pptx needs
-# several times its own size in memory, and this endpoint holds every
-# uploaded file's raw bytes at once before parsing any of them - 150MB here
-# turned out to be a real OOM risk (could crash the whole app, not just
-# this request), so this is dialed back from that.
-MAX_UPLOAD_BYTES = 20_000_000
+# with everything else the process is doing, including other users' live
+# games). parsing a pdf/docx/pptx needs several times its own size in
+# memory, and this endpoint holds every uploaded file's raw bytes at once
+# before parsing any of them - 150MB total turned out to be a real OOM risk
+# (could crash the whole app for every user, not just fail this request).
+# 30MB/file, 90MB total keeps a solid margin under that while still being
+# noticeably more generous than the original 20MB/60MB.
+MAX_UPLOAD_BYTES = 30_000_000
 MAX_FILES = 5
-MAX_TOTAL_UPLOAD_BYTES = 60_000_000
+MAX_TOTAL_UPLOAD_BYTES = 90_000_000
 
 
 async def _save_image(quiz_id: uuid.UUID, data: bytes) -> str:

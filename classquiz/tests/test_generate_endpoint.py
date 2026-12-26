@@ -278,7 +278,8 @@ class TestGenerateFromDocument:
             f"/api/v1/internal/testing/user/{generate_user_email}/set-shared-ai-key"
             f"?secret_key={settings().secret_key}&enabled=true"
         )
-        generate_module.settings.gemini_api_key = "server-shared-key"
+        generate_module.settings.freellmapi_base_url = "http://fake-freellmapi.test"
+        generate_module.settings.freellmapi_client_key = "fake-client-key"
         try:
             doc_bytes = _make_docx_bytes("Photosynthesis converts light energy into chemical energy stored in glucose.")
             resp = test_client.post(
@@ -288,9 +289,10 @@ class TestGenerateFromDocument:
                 cookies={"access_token": token},
             )
             assert resp.status_code == 200
-            assert mock_generate.await_args.kwargs["api_key"] == "server-shared-key"
+            assert mock_generate.await_args.kwargs["use_freellmapi"] is True
         finally:
-            generate_module.settings.gemini_api_key = None
+            generate_module.settings.freellmapi_base_url = None
+            generate_module.settings.freellmapi_client_key = None
             test_client.post(
                 f"/api/v1/internal/testing/user/{generate_user_email}/set-shared-ai-key"
                 f"?secret_key={settings().secret_key}&enabled=false"
@@ -324,7 +326,8 @@ class TestGenerateFromDocument:
             f"/api/v1/internal/testing/user/{generate_user_email}/set-shared-ai-key"
             f"?secret_key={settings().secret_key}&enabled=true"
         )
-        generate_module.settings.anthropic_api_key = "server-shared-claude-key"
+        generate_module.settings.freellmapi_base_url = "http://fake-freellmapi.test"
+        generate_module.settings.freellmapi_client_key = "fake-client-key"
         try:
             resp = test_client.post(
                 "/api/v1/generate/from-document",
@@ -335,7 +338,8 @@ class TestGenerateFromDocument:
             assert resp.status_code == 200
             assert mock_generate.await_args.kwargs["restrict_claude_model"] is True
         finally:
-            generate_module.settings.anthropic_api_key = None
+            generate_module.settings.freellmapi_base_url = None
+            generate_module.settings.freellmapi_client_key = None
             test_client.post(
                 f"/api/v1/internal/testing/user/{generate_user_email}/set-shared-ai-key"
                 f"?secret_key={settings().secret_key}&enabled=false"

@@ -350,6 +350,38 @@ async def _generate_with_claude(prompt: str, api_key: str, model_name: str, ques
     return "".join(block.text for block in response.content if block.type == "text")
 
 
+FREELLMAPI_TIMEOUT = aiohttp.ClientTimeout(total=90)
+
+
+async def _generate_with_freellmapi(prompt: str, model_name: str = "auto") -> str:
+    """Routes through the shared FreeLLMApi gateway (an internal, owner-run
+    proxy that rotates across many free-tier provider keys) instead of a
+    single Gemini/Claude key - only ever used for the handful of accounts an
+    admin has opted into this (see _resolve_ai_credentials), never exposed as
+    a provider choice a regular user can pick."""
+    base_url = settings.freellmapi_base_url
+    if not base_url or not settings.freellmapi_client_key:
+        raise RuntimeError("FreeLLMApi is not configured on this server")
+    headers = {"Authorization": f"Bearer {settings.freellmapi_client_key}"}
+    if settings.freellmapi_nginx_key:
+        headers["X-Quizplay-Key"] = settings.freellmapi_nginx_key
+    payload = {"model": model_name, "messages": [{"role": "user", "content": prompt}]}
+    async with aiohttp.ClientSession(timeout=FREELLMAPI_TIMEOUT) as session:
+        async with session.post(f"{base_url.rstrip('/')}/v1/chat/completions", json=payload, headers=headers) as resp:
+            raw = await resp.text()
+            try:
+                data = json.loads(raw)
+            except json.JSONDecodeError:
+                # Every provider in the gateway's rotation failed/timed out
+                # at once (rare, but it then falls back to a plain error
+                # page instead of JSON) - worth retrying shortly.
+                raise RuntimeError(f"FreeLLMApi returned a non-JSON response ({resp.status}); try again shortly")
+            if resp.status != 200:
+                message = (data.get("error") or {}).get("message") or str(data)
+                raise RuntimeError(f"FreeLLMApi error ({resp.status}): {message}")
+            return data["choices"][0]["message"]["content"]
+
+
 async def generate_questions(
     text: str,
     difficulty: str,
@@ -361,18 +393,22 @@ async def generate_questions(
     model: str | None = None,
     restrict_claude_model: bool = True,
     avoid_questions: list[str] | None = None,
+    use_freellmapi: bool = False,
 ) -> list[dict]:
     if question_type != "MIX" and question_type not in ALL_QUESTION_TYPES:
         raise ValueError(f"Unknown question_type: {question_type}")
-    if provider not in AI_PROVIDERS:
-        raise ValueError(f"Unknown AI provider: {provider}")
-    if not api_key:
-        raise RuntimeError(f"No {provider} API key available for this request")
+    if not use_freellmapi:
+        if provider not in AI_PROVIDERS:
+            raise ValueError(f"Unknown AI provider: {provider}")
+        if not api_key:
+            raise RuntimeError(f"No {provider} API key available for this request")
 
     prompt = build_prompt(
         text, difficulty, question_count, question_type, has_document_images, avoid_questions
     )
-    if provider == "gemini":
+    if use_freellmapi:
+        raw_text = await _generate_with_freellmapi(prompt, model or "auto")
+    elif provider == "gemini":
         raw_text = await _generate_with_gemini(prompt, api_key, model or DEFAULT_GEMINI_MODEL)
     else:
         model_name = model or DEFAULT_CLAUDE_MODEL

@@ -116,20 +116,24 @@ def _resolve_ai_credentials(user: User, provider_override: str | None, model_ove
     model = model_override or user.ai_model
 
     if user.uses_shared_ai_key:
-        server_key = settings.gemini_api_key if provider == "gemini" else settings.anthropic_api_key
-        if not server_key:
-            raise HTTPException(
-                status_code=503, detail=f"The shared {provider} key isn't configured on the server yet"
-            )
-        default_model = DEFAULT_GEMINI_MODEL if provider == "gemini" else DEFAULT_CLAUDE_MODEL
-        return provider, server_key, model or default_model, True
+        # Routed through the FreeLLMApi gateway (see ai_generate.py), not a
+        # single gemini_api_key/anthropic_api_key - it rotates across many
+        # free-tier provider keys instead of one account's daily quota.
+        # Always "auto": the gateway's own model/key choice, never the
+        # client-supplied provider/model form fields - those are only
+        # meaningful for a user's own key, and letting a shared account pick
+        # an arbitrary model here would be an easy way to burn a specific,
+        # possibly scarce, upstream key on purpose.
+        if not settings.freellmapi_base_url or not settings.freellmapi_client_key:
+            raise HTTPException(status_code=503, detail="The shared AI gateway isn't configured on the server yet")
+        return "freellmapi", None, "auto", True, True
 
     if not user.ai_api_key:
         raise HTTPException(
             status_code=400,
             detail="Set up your own AI API key first (PUT /api/v1/generate/ai-settings)",
         )
-    return provider, decrypt_secret(user.ai_api_key), model, False
+    return provider, decrypt_secret(user.ai_api_key), model, False, False
 
 
 @router.post("/from-document")
@@ -163,7 +167,9 @@ async def generate_quiz_from_document(
     # any Google Drive link, which is a real network call the server would
     # otherwise make - for up to 60MB - on behalf of a request with no
     # usable key, before ever getting to turn it away.
-    resolved_provider, api_key, resolved_model, is_shared_key = _resolve_ai_credentials(user, provider, model)
+    resolved_provider, api_key, resolved_model, is_shared_key, use_freellmapi = _resolve_ai_credentials(
+        user, provider, model
+    )
 
     filenames: list[str] = []
     contents: list[bytes] = []
@@ -238,6 +244,7 @@ async def generate_quiz_from_document(
             model=resolved_model,
             restrict_claude_model=is_shared_key,
             avoid_questions=avoid_questions or None,
+            use_freellmapi=use_freellmapi,
         )
     except RuntimeError as e:
         raise HTTPException(status_code=500, detail=str(e))

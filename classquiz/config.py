@@ -53,6 +53,12 @@ class Settings(BaseSettings):
     # uses_shared_ai_key admins have set to true (see routers/admin.py),
     # never handed out generally.
     anthropic_api_key: str | None = None
+    # A separately owner-run gateway that rotates across many free-tier
+    # provider keys - used instead of gemini_api_key/anthropic_api_key for
+    # the specific accounts an admin has opted into uses_shared_ai_key.
+    freellmapi_base_url: str | None = None
+    freellmapi_client_key: str | None = None
+    freellmapi_nginx_key: str | None = None
     internal_proxy_secret: str | None = None
 
     # storage_backend

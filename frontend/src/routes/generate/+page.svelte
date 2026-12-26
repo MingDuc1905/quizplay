@@ -99,23 +99,36 @@
 		formdata.append('provider', ai_provider);
 		if (ai_model) formdata.append('model', ai_model);
 
-		const res = await fetch('/api/v1/generate/from-document', {
-			method: 'POST',
-			body: formdata
-		});
+		try {
+			const res = await fetch('/api/v1/generate/from-document', {
+				method: 'POST',
+				body: formdata
+			});
 
-		if (res.status === 200) {
-			const data = await res.json();
-			window.location.href = `/edit?quiz_id=${data.quiz_id}`;
-		} else {
-			let detail = $t('generate_page.generation_failed_body');
-			try {
+			if (res.status === 200) {
 				const data = await res.json();
-				detail = data.detail ?? detail;
-			} catch {
-				// ignore
+				window.location.href = `/edit?quiz_id=${data.quiz_id}`;
+			} else {
+				let detail = $t('generate_page.generation_failed_body');
+				try {
+					const data = await res.json();
+					detail = data.detail ?? detail;
+				} catch {
+					// The proxy or the AI provider dropped the connection before
+					// sending a JSON body - most often the request just ran too
+					// long (a big document, or many questions).
+					detail = $t('generate_page.generation_timed_out_body');
+				}
+				alertModal.set({ open: true, title: $t('generate_page.generation_failed_title'), body: detail });
 			}
-			alertModal.set({ open: true, title: $t('generate_page.generation_failed_title'), body: detail });
+		} catch {
+			// fetch() itself threw - the connection dropped before any response
+			// came back at all (same likely cause as the branch above).
+			alertModal.set({
+				open: true,
+				title: $t('generate_page.generation_failed_title'),
+				body: $t('generate_page.generation_timed_out_body')
+			});
 		}
 		is_loading = false;
 	};

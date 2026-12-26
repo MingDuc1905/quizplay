@@ -378,7 +378,8 @@
         "save_failed_title": "Could not save",
         "save_failed_body": "Check your API key and try again.",
         "generation_failed_title": "Generation failed",
-        "generation_failed_body": "Something went wrong while generating the quiz."
+        "generation_failed_body": "Something went wrong while generating the quiz.",
+        "generation_timed_out_body": "This took too long and timed out. Try again, or use fewer questions / a shorter document."
     },
     "question_type": {
         "mix": "Mix of all types",

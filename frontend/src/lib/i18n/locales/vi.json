@@ -378,7 +378,8 @@
         "save_failed_title": "Không lưu được",
         "save_failed_body": "Kiểm tra lại API key rồi thử lại.",
         "generation_failed_title": "Tạo quiz thất bại",
-        "generation_failed_body": "Đã có lỗi xảy ra khi tạo quiz."
+        "generation_failed_body": "Đã có lỗi xảy ra khi tạo quiz.",
+        "generation_timed_out_body": "Việc này mất quá lâu và bị timeout. Hãy thử lại, hoặc giảm số câu hỏi / dùng tài liệu ngắn hơn."
     },
     "question_type": {
         "mix": "Trộn tất cả các loại",

@@ -17,9 +17,37 @@
 	let difficulty = 'university';
 	let question_count = 10;
 	let question_type = 'MIX';
-	let file_input: FileList;
+	// Files/links share one cap with the backend (classquiz/routers/generate.py's
+	// MAX_FILES) - kept as a constant here so the UI, not just a late 400 from
+	// the server, tells you when you've hit it.
+	const MAX_SOURCES = 5;
+	const MAX_QUESTIONS = 100;
+	let selected_files: File[] = [];
 	let drive_links: string[] = [''];
 	let is_loading = false;
+	let is_dragging_over = false;
+
+	const add_files = (incoming: FileList | File[]) => {
+		const room = MAX_SOURCES - source_count;
+		if (room <= 0) return;
+		selected_files = [...selected_files, ...Array.from(incoming).slice(0, room)];
+	};
+
+	const remove_file = (index: number) => {
+		selected_files = selected_files.filter((_, i) => i !== index);
+	};
+
+	const format_file_size = (bytes: number) => {
+		if (bytes < 1024) return `${bytes} B`;
+		if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(0)} KB`;
+		return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+	};
+
+	const handle_drop = (e: DragEvent) => {
+		e.preventDefault();
+		is_dragging_over = false;
+		if (e.dataTransfer?.files?.length) add_files(e.dataTransfer.files);
+	};
 
 	// AI provider/model the account is set up with (managed on the Account
 	// Settings page now, not here - this page only needs to know whether a
@@ -60,9 +88,8 @@
 		drive_links = drive_links.filter((_, i) => i !== index);
 	};
 
-	$: file_count = file_input ? file_input.length : 0;
 	$: drive_link_count = drive_links.map((l) => l.trim()).filter((l) => l !== '').length;
-	$: source_count = file_count + drive_link_count;
+	$: source_count = selected_files.length + drive_link_count;
 
 	const submit = async () => {
 		const links = drive_links.map((l) => l.trim()).filter((l) => l !== '');
@@ -71,6 +98,22 @@
 				open: true,
 				title: $t('generate_page.missing_info_title'),
 				body: $t('generate_page.missing_info_body')
+			});
+			return;
+		}
+		if (source_count > MAX_SOURCES) {
+			alertModal.set({
+				open: true,
+				title: $t('generate_page.missing_info_title'),
+				body: $t('generate_page.too_many_sources_body', { max: MAX_SOURCES })
+			});
+			return;
+		}
+		if (!Number.isInteger(question_count) || question_count < 1 || question_count > MAX_QUESTIONS) {
+			alertModal.set({
+				open: true,
+				title: $t('generate_page.missing_info_title'),
+				body: $t('generate_page.invalid_question_count_body', { max: MAX_QUESTIONS })
 			});
 			return;
 		}
@@ -84,10 +127,8 @@
 		}
 		is_loading = true;
 		const formdata = new FormData();
-		if (file_input) {
-			for (const f of file_input) {
-				formdata.append('files', f);
-			}
+		for (const f of selected_files) {
+			formdata.append('files', f);
 		}
 		for (const link of links) {
 			formdata.append('drive_links', link);
@@ -190,14 +231,52 @@
 										{$t('generate_page.upload_hint')}
 									</span>
 								</label>
-								<input
-									id="file"
-									type="file"
-									multiple
-									accept=".pdf,.docx,.pptx,.xlsx"
-									bind:files={file_input}
-									class="w-full p-2 rounded-lg border border-gray-400 bg-transparent text-sm"
-								/>
+								<label
+									for="file"
+									class="flex flex-col items-center justify-center gap-1 w-full rounded-lg border-2 border-dashed p-4 text-center cursor-pointer transition-colors {is_dragging_over
+										? 'border-[#4e6e58] bg-[#4e6e58]/5'
+										: 'border-gray-400'}"
+									on:dragover={(e) => {
+										e.preventDefault();
+										is_dragging_over = true;
+									}}
+									on:dragleave={() => (is_dragging_over = false)}
+									on:drop={handle_drop}
+								>
+									<span class="text-sm text-gray-600 dark:text-gray-300">
+										{$t('generate_page.dropzone_hint')}
+									</span>
+									<input
+										id="file"
+										type="file"
+										multiple
+										accept=".pdf,.docx,.pptx,.xlsx"
+										class="hidden"
+										on:change={(e) => {
+											const target = e.currentTarget;
+											if (target.files?.length) add_files(target.files);
+											target.value = '';
+										}}
+									/>
+								</label>
+								{#if selected_files.length > 0}
+									<ul class="flex flex-col gap-1 mt-2">
+										{#each selected_files as f, i}
+											<li
+												class="flex items-center justify-between gap-2 text-sm bg-gray-100 dark:bg-gray-800 rounded-lg px-3 py-1.5"
+											>
+												<span class="truncate">{f.name}</span>
+												<span class="text-gray-500 text-xs shrink-0">{format_file_size(f.size)}</span>
+												<button
+													type="button"
+													class="text-gray-500 hover:text-red-500 shrink-0"
+													aria-label={$t('generate_page.remove_file')}
+													on:click={() => remove_file(i)}>✕</button
+												>
+											</li>
+										{/each}
+									</ul>
+								{/if}
 							</div>
 
 							<div>

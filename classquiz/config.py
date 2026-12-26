@@ -70,6 +70,11 @@ class Settings(BaseSettings):
     # if storage_backend == "local":
     storage_path: str | None
 
+    # if storage_backend == "cloudinary":
+    cloudinary_cloud_name: str | None = None
+    cloudinary_api_key: str | None = None
+    cloudinary_api_secret: str | None = None
+
     class Config:
         env_file = ".env"
         env_file_encoding = "utf-8"
@@ -87,6 +92,9 @@ storage: Storage = Storage(
     deta_key=settings().deta_project_key,
     deta_id=settings().deta_project_id,
     storage_path=settings().storage_path,
+    cloudinary_cloud_name=settings().cloudinary_cloud_name,
+    cloudinary_api_key=settings().cloudinary_api_key,
+    cloudinary_api_secret=settings().cloudinary_api_secret,
 )
 
 meilisearch = MeiliSearch.Client(settings().meilisearch_url)

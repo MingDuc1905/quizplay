@@ -5,6 +5,7 @@
 from io import BytesIO
 from typing import Optional
 
+from .cloudinary_storage import CloudinaryStorage
 from .deta_storage import DetaStorage
 from .local_storage import LocalStorage
 
@@ -16,6 +17,9 @@ class Storage:
         deta_key: Optional[str],
         deta_id: Optional[str],
         storage_path: Optional[str],
+        cloudinary_cloud_name: Optional[str] = None,
+        cloudinary_api_key: Optional[str] = None,
+        cloudinary_api_secret: Optional[str] = None,
     ):
         self.backend = backend
         self.deta_key: str | None = deta_key
@@ -37,6 +41,18 @@ class Storage:
             else:
                 self.local_instance = LocalStorage(base_path=storage_path)
 
+        elif backend == "cloudinary":
+            if not cloudinary_cloud_name or not cloudinary_api_key or not cloudinary_api_secret:
+                raise ValueError(
+                    "cloudinary_cloud_name, cloudinary_api_key and cloudinary_api_secret must be provided"
+                )
+            else:
+                self.cloudinary_instance = CloudinaryStorage(
+                    cloud_name=cloudinary_cloud_name,
+                    api_key=cloudinary_api_key,
+                    api_secret=cloudinary_api_secret,
+                )
+
         else:
             raise NotImplementedError(f"Backend {backend} not implemented")
 
@@ -45,15 +61,21 @@ class Storage:
             return await self.deta_instance.download(file_name)
         elif self.backend == "local":
             return await self.local_instance.get_file(file_name)
+        elif self.backend == "cloudinary":
+            return await self.cloudinary_instance.get_file(file_name)
 
     async def upload(self, file_name: str, file_data: bytes) -> None:
         if self.backend == "deta":
             return await self.deta_instance.upload(file=file_data, file_name=file_name)
         elif self.backend == "local":
             return await self.local_instance.write_file(file_name=file_name, data=file_data)
+        elif self.backend == "cloudinary":
+            return await self.cloudinary_instance.write_file(file_name=file_name, data=file_data)
 
     async def delete(self, file_names: [str]) -> None:
         if self.backend == "deta":
             return await self.deta_instance.delete(file_names=file_names)
         elif self.backend == "local":
             return await self.local_instance.delete_file(file_names=file_names)
+        elif self.backend == "cloudinary":
+            return await self.cloudinary_instance.delete_file(file_names=file_names)

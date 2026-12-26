@@ -169,20 +169,61 @@
 	// (not needed when uses_shared_ai_key - an admin opted this account into
 	// using the server's own key instead). Saved once here; the generate
 	// page only reads has_api_key, it never asks for the key again.
-	let ai_provider = 'gemini';
+	interface AiProviderInfo {
+		id: 'gemini' | 'claude';
+		name: string;
+		letter: string;
+		color: string;
+		key_url: string;
+		key_hint: string;
+		default_model_hint: string;
+	}
+	const AI_PROVIDERS: AiProviderInfo[] = [
+		{
+			id: 'gemini',
+			name: 'Gemini',
+			letter: 'G',
+			color: '#1a73e8',
+			key_url: 'https://aistudio.google.com/apikey',
+			key_hint: 'Free to start, from Google AI Studio.',
+			default_model_hint: 'e.g. gemini-3.5-flash'
+		},
+		{
+			id: 'claude',
+			name: 'Claude',
+			letter: 'C',
+			color: '#B07156',
+			key_url: 'https://platform.claude.com/keys',
+			key_hint: 'Needs billing set up on the Anthropic Console.',
+			default_model_hint: 'e.g. claude-haiku-5-5'
+		}
+	];
 	const provider_display_name = (p: string) => (p === 'claude' ? 'Claude' : 'Gemini');
+
+	let ai_provider: 'gemini' | 'claude' = 'gemini';
 	let ai_model = '';
 	let ai_api_key = '';
 	let has_api_key = false;
 	// The stored key is one field shared by whichever provider it was last
-	// saved for (see UpdateAiSettings on the backend) - so "already set"
-	// only holds while the dropdown still matches that provider. Switch the
-	// dropdown and the old key no longer applies; it must be re-entered.
-	let saved_provider = 'gemini';
-	$: already_set_for_current_provider = has_api_key && ai_provider === saved_provider;
+	// saved for (see UpdateAiSettings on the backend) - so "connected" only
+	// holds for whichever provider card that was. Pick the other card and
+	// the old key no longer applies there; it must be re-entered.
+	let saved_provider: 'gemini' | 'claude' = 'gemini';
+	$: connected_for_current_provider = has_api_key && ai_provider === saved_provider;
 	let uses_shared_ai_key = false;
 	let ai_settings_loaded = false;
 	let ai_settings_saved = false;
+	let show_advanced = false;
+	let show_key_input = false;
+
+	const pick_provider = (p: 'gemini' | 'claude') => {
+		ai_provider = p;
+		ai_api_key = '';
+		ai_settings_saved = false;
+		show_key_input = false;
+		ai_model = p === saved_provider ? ai_model : '';
+		if (p !== saved_provider) show_advanced = false;
+	};
 
 	onMount(async () => {
 		const res = await fetch('/api/v1/generate/ai-settings');
@@ -213,8 +254,23 @@
 			saved_provider = data.provider;
 			ai_api_key = '';
 			ai_settings_saved = true;
+			show_key_input = false;
 		} else {
 			alert('Could not save - check your API key and try again.');
+		}
+	};
+
+	const disconnect_ai_key = async () => {
+		if (!confirm(`Remove the saved ${provider_display_name(saved_provider)} key?`)) return;
+		const res = await fetch('/api/v1/generate/ai-settings', {
+			method: 'PUT',
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify({ provider: ai_provider, model: ai_model || null, api_key: '' })
+		});
+		if (res.status === 200) {
+			const data = await res.json();
+			has_api_key = data.has_api_key;
+			saved_provider = data.provider;
 		}
 	};
 </script>
@@ -303,70 +359,120 @@
 				</div>
 				{#if ai_settings_loaded}
 					<div class="mt-6 max-w-md">
-						<h2 class="text-xl font-semibold mb-2">AI for "Generate from document"</h2>
+						<h2 class="text-xl font-semibold mb-1">AI for "Generate from document"</h2>
 						{#if uses_shared_ai_key}
 							<p class="text-sm text-gray-500">
 								Your account uses the shared server key for this provider - no key needed.
 							</p>
 						{:else}
-							<div class="flex flex-col gap-3">
-								<div>
-									<label class="block mb-1 text-sm" for="ai_provider">Provider</label>
-									<select
-										id="ai_provider"
-										bind:value={ai_provider}
-										on:change={() => {
-											if (ai_provider !== saved_provider) ai_model = '';
-										}}
-										class="w-full p-2 rounded-lg border border-gray-400 bg-transparent dark:bg-gray-800"
+							<p class="text-sm text-gray-500 mb-3">Pick which AI writes your quizzes.</p>
+							<div class="grid grid-cols-2 gap-3">
+								{#each AI_PROVIDERS as p}
+									{@const connected = has_api_key && saved_provider === p.id}
+									<button
+										type="button"
+										on:click={() => pick_provider(p.id)}
+										class="text-left p-4 rounded-xl border-2 transition-colors"
+										class:border-[#4e6e58]={ai_provider === p.id}
+										class:border-gray-300={ai_provider !== p.id}
+										class:dark:border-gray-600={ai_provider !== p.id}
 									>
-										<option value="gemini">Gemini</option>
-										<option value="claude">Claude</option>
-									</select>
-								</div>
-								<div>
-									<label class="block mb-1 text-sm" for="ai_model">
-										Model <span class="text-gray-500">(leave blank for the default)</span>
-									</label>
-									<input
-										id="ai_model"
-										type="text"
-										bind:value={ai_model}
-										placeholder={ai_provider === 'claude'
-											? 'claude-haiku-5-5 or claude-sonnet-5-6'
-											: 'e.g. gemini-3.5-flash'}
-										class="w-full p-2 rounded-lg border border-gray-400 bg-transparent"
-									/>
-								</div>
-								<div>
-									<label class="block mb-1 text-sm" for="ai_api_key">
+										<div class="flex items-center gap-2 mb-1">
+											<span
+												class="w-6 h-6 rounded-full flex items-center justify-center text-white text-xs font-bold shrink-0"
+												style="background-color: {p.color}">{p.letter}</span
+											>
+											<span class="font-medium">{p.name}</span>
+										</div>
+										{#if connected}
+											<span class="text-xs text-green-600">● Connected</span>
+										{:else}
+											<span class="text-xs text-gray-500">Not connected</span>
+										{/if}
+									</button>
+								{/each}
+							</div>
+
+							<div class="mt-4 flex flex-col gap-3">
+								{#if connected_for_current_provider}
+									<p class="text-sm text-green-600">
+										Your {provider_display_name(ai_provider)} key is connected.
+									</p>
+									<div class="flex gap-3 items-center">
+										<button
+											type="button"
+											class="text-sm text-[#4e6e58] hover:underline"
+											on:click={() => (show_key_input = !show_key_input)}
+										>
+											Replace key
+										</button>
+										<button
+											type="button"
+											class="text-sm text-red-600 hover:underline"
+											on:click={disconnect_ai_key}
+										>
+											Disconnect
+										</button>
+									</div>
+									{#if show_key_input}
+										<input
+											type="password"
+											bind:value={ai_api_key}
+											placeholder="Paste your new {provider_display_name(ai_provider)} API key"
+											class="w-full p-2 rounded-lg border border-gray-400 bg-transparent"
+										/>
+										<div class="sm:w-60">
+											<BrownButton type="button" on:click={save_ai_settings}>Save</BrownButton>
+										</div>
+									{/if}
+								{:else}
+									<label class="block text-sm" for="ai_api_key">
 										Your {provider_display_name(ai_provider)} API key
-										{#if already_set_for_current_provider}<span class="text-green-600"
-												>(already set)</span
-											>{/if}
 									</label>
 									<input
 										id="ai_api_key"
 										type="password"
 										bind:value={ai_api_key}
-										placeholder={already_set_for_current_provider
-											? 'Leave blank to keep the saved key'
-											: 'Paste your API key'}
+										placeholder="Paste your API key"
 										class="w-full p-2 rounded-lg border border-gray-400 bg-transparent"
 									/>
-									{#if has_api_key && !already_set_for_current_provider}
-										<p class="text-sm text-amber-600 mt-1">
-											The saved key is for {provider_display_name(saved_provider)}, not{' '}
-											{provider_display_name(ai_provider)} - paste a {provider_display_name(
-												ai_provider
-											)} key before saving.
-										</p>
-									{/if}
-								</div>
-								<div class="sm:w-60">
-									<BrownButton type="button" on:click={save_ai_settings}>Save AI settings</BrownButton>
-								</div>
+									{@const info = AI_PROVIDERS.find((x) => x.id === ai_provider)}
+									<p class="text-xs text-gray-500 -mt-2">
+										{info?.key_hint}
+										<a
+											href={info?.key_url}
+											target="_blank"
+											rel="noopener noreferrer"
+											class="text-[#4e6e58] hover:underline">Get your {provider_display_name(ai_provider)} key here</a
+										>.
+									</p>
+									<div class="sm:w-60">
+										<BrownButton type="button" on:click={save_ai_settings}>Connect</BrownButton>
+									</div>
+								{/if}
 								{#if ai_settings_saved}<p class="text-sm text-green-600">Saved.</p>{/if}
+
+								<button
+									type="button"
+									class="text-sm text-gray-500 hover:underline text-left mt-2"
+									on:click={() => (show_advanced = !show_advanced)}
+								>
+									{show_advanced ? 'Hide' : 'Show'} advanced options
+								</button>
+								{#if show_advanced}
+									<div>
+										<label class="block mb-1 text-sm" for="ai_model">
+											Model <span class="text-gray-500">(leave blank for the default)</span>
+										</label>
+										<input
+											id="ai_model"
+											type="text"
+											bind:value={ai_model}
+											placeholder={AI_PROVIDERS.find((x) => x.id === ai_provider)?.default_model_hint}
+											class="w-full p-2 rounded-lg border border-gray-400 bg-transparent"
+										/>
+									</div>
+								{/if}
 							</div>
 						{/if}
 					</div>

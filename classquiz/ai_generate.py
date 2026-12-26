@@ -361,7 +361,11 @@ async def _generate_with_claude(prompt: str, api_key: str, model_name: str, ques
     return "".join(block.text for block in response.content if block.type == "text")
 
 
-FREELLMAPI_TIMEOUT = aiohttp.ClientTimeout(total=90)
+# The gateway's own fallback budget is 90s (FALLBACK_TIME_BUDGET_MS, set on
+# its container) - ours must be a little longer so a real answer right at
+# that mark isn't cut off here first. Both stay under Render's own ~100s
+# hard request ceiling, which neither side can raise.
+FREELLMAPI_TIMEOUT = aiohttp.ClientTimeout(total=95)
 
 
 async def _generate_with_freellmapi(prompt: str, model_name: str = "auto") -> str:

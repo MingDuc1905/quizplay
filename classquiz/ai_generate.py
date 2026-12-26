@@ -298,6 +298,17 @@ real understanding of the material, not just memorizing a single sentence).
 Create exactly {question_count} questions. {type_instructions}
 Every question and every answer must be based on facts that literally appear in the material;
 never invent facts that are not in the text.
+
+Write every question and answer the way a real teacher would write it on a plain exam sheet, not
+the way a chatbot writes. Specifically:
+- No markdown or formatting marks (no **bold**, no bullet dashes, no headers) inside a question
+  or answer - they render as plain quiz text, not a rendered document.
+- No filler openers or padding ("Note that...", "It is important to note...", "According to the
+  text..." unless that phrase is itself part of what's being tested).
+- No inflated or dramatic language about the material ("a pivotal moment", "highlights the
+  importance of", "underscores"). State the fact plainly.
+- Keep each question and answer as short and direct as the fact itself allows - a real exam
+  question, not a paragraph.
 {avoid_block}
 
 {shapes}
